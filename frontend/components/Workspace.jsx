@@ -304,16 +304,10 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           <div className="chat-panel-container">
             <ChatPanel
               messages={messages}
-              onSendMessage={handleSendStructuredPrompt}
-              isLoading={isLoading}
-              isConnected={isConnected}
-              onClearChat={clearChat}
-            />
-            <StructuredChat
-              messages={messages}
               onSendMessage={handleSendMessage}
               isLoading={isLoading}
               isConnected={isConnected}
+              onClearChat={clearChat}
             />
           </div>
           
