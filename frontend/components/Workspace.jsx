@@ -25,18 +25,33 @@ function Workspace({ onBackToLanding, initialPrompt }) {
    */
   const sendMessage = (socket, message) => {
     console.log('📤 Attempting to send message:', message);
-    console.log('📊 WebSocket state:', { ws: !!socket, isConnected, isLoading });
+    console.log('📊 WebSocket state:', { socket: !!socket, isConnected, isLoading });
     
-    if (!socket || !isConnected || isLoading) {
-      console.log('❌ Cannot send message - conditions not met');
+    if (!socket) {
+      console.log('❌ Cannot send message - no socket connection');
+      return;
+    }
+    
+    if (isLoading) {
+      console.log('❌ Cannot send message - already loading');
       return;
     }
 
     console.log('✅ Sending message to WebSocket');
-    setMessages(prev => [...prev, 
-      { role: 'user', content: message },
-      { role: 'assistant', content: '' }
-    ]);
+    
+    const userMessage = {
+      role: 'user',
+      content: message,
+      timestamp: new Date().toISOString()
+    };
+    
+    const assistantPlaceholder = {
+      role: 'assistant',
+      content: '',
+      timestamp: new Date().toISOString()
+    };
+    
+    setMessages(prev => [...prev, userMessage, assistantPlaceholder]);
     
     socket.send(JSON.stringify({ type: 'message', message }));
     setIsLoading(true);
