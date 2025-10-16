@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Header from './Header';
 import ChatPanel from './ChatPanel';
 import PreviewPanel from './PreviewPanel';
+import ToolExecutor from './ToolExecutor';
+import StructuredChat from './StructuredChat';
 
 /**
  * Workspace component - Main split-view interface
@@ -109,10 +111,82 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           });
           break;
 
+        case 'structured-response':
+          console.log('📋 Received structured response:', data.prompt);
+          // Handle structured prompt response
+          setMessages(prev => {
+            const newMessages = [...prev];
+            const lastIdx = newMessages.length - 1;
+            if (lastIdx >= 0 && newMessages[lastIdx]?.role === 'assistant') {
+              newMessages[lastIdx] = {
+                ...newMessages[lastIdx],
+                structuredPrompt: data.prompt,
+                content: `Generated structured prompt for: ${data.prompt.title}`
+              };
+            }
+            return newMessages;
+          });
+          break;
+
+        case 'tool-result':
+          console.log('🔧 Tool result received:', data.toolName);
+          // Handle tool execution result
+          setMessages(prev => {
+            const newMessages = [...prev];
+            const lastIdx = newMessages.length - 1;
+            if (lastIdx >= 0 && newMessages[lastIdx]?.role === 'assistant') {
+              if (!newMessages[lastIdx].toolExecutions) {
+                newMessages[lastIdx].toolExecutions = [];
+              }
+              newMessages[lastIdx].toolExecutions.push({
+                toolName: data.toolName,
+                result: data.result,
+                status: 'completed',
+                timestamp: Date.now()
+              });
+            }
+            return newMessages;
+          });
+          break;
+
+        case 'tool-error':
+          console.error('❌ Tool error received:', data.toolName, data.error);
+          // Handle tool execution error
+          setMessages(prev => {
+            const newMessages = [...prev];
+            const lastIdx = newMessages.length - 1;
+            if (lastIdx >= 0 && newMessages[lastIdx]?.role === 'assistant') {
+              if (!newMessages[lastIdx].toolExecutions) {
+                newMessages[lastIdx].toolExecutions = [];
+              }
+              newMessages[lastIdx].toolExecutions.push({
+                toolName: data.toolName,
+                error: data.error,
+                status: 'error',
+                timestamp: Date.now()
+              });
+            }
+            return newMessages;
+          });
+          break;
+
         case 'done':
           console.log('✅ Response completed');
           setIsLoading(false);
           currentResponse.current = '';
+          
+          // Check if this is a completion message
+          setMessages(prev => {
+            const newMessages = [...prev];
+            const lastIdx = newMessages.length - 1;
+            if (lastIdx >= 0 && newMessages[lastIdx]?.role === 'assistant') {
+              newMessages[lastIdx] = {
+                ...newMessages[lastIdx],
+                isCompletion: true
+              };
+            }
+            return newMessages;
+          });
           break;
 
         case 'error':
@@ -139,6 +213,36 @@ function Workspace({ onBackToLanding, initialPrompt }) {
    */
   const handleSendMessage = (message) => {
     sendMessage(ws, message);
+  };
+
+  /**
+   * Send structured prompt request
+   */
+  const handleSendStructuredPrompt = (message) => {
+    if (!ws) return;
+    
+    const structuredRequest = {
+      type: 'structured-prompt',
+      message: message
+    };
+    
+    ws.send(JSON.stringify(structuredRequest));
+    
+    // Add user message to chat
+    const userMessage = {
+      role: 'user',
+      content: message,
+      timestamp: new Date().toISOString()
+    };
+    
+    const assistantPlaceholder = {
+      role: 'assistant',
+      content: '',
+      timestamp: new Date().toISOString()
+    };
+    
+    setMessages(prev => [...prev, userMessage, assistantPlaceholder]);
+    setIsLoading(true);
   };
 
   /**
@@ -200,10 +304,16 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           <div className="chat-panel-container">
             <ChatPanel
               messages={messages}
-              onSendMessage={handleSendMessage}
+              onSendMessage={handleSendStructuredPrompt}
               isLoading={isLoading}
               isConnected={isConnected}
               onClearChat={clearChat}
+            />
+            <StructuredChat
+              messages={messages}
+              onSendMessage={handleSendMessage}
+              isLoading={isLoading}
+              isConnected={isConnected}
             />
           </div>
           
@@ -215,6 +325,17 @@ function Workspace({ onBackToLanding, initialPrompt }) {
             />
           </div>
         </div>
+        
+        {/* Tool Executor - Hidden component for tool management */}
+        <ToolExecutor
+          socket={ws}
+          onToolResult={(toolName, result, success) => {
+            console.log(`Tool ${toolName} completed:`, success);
+          }}
+          onToolError={(toolName, error, success) => {
+            console.error(`Tool ${toolName} failed:`, error);
+          }}
+        />
       </div>
     </div>
   );
