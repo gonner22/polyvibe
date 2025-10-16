@@ -66,7 +66,7 @@ wss.on('connection', async (ws, req) => {
         targetDir: process.cwd(),
         cwd: process.cwd(),
         debugMode: false,
-        model: process.env.OPENAI_MODEL || 'qwen-coder-turbo-latest',
+        model: process.env.QWEN_MODEL || process.env.OPENAI_MODEL || 'qwen-coder-turbo-latest',
         usageStatisticsEnabled: false,
         authType: authType,
         approvalMode: 'yolo',  // Auto-approve tools but for web we'll handle differently

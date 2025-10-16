@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import LandingPage from './components/LandingPage';
 import Workspace from './components/Workspace';
 
@@ -7,7 +7,8 @@ import Workspace from './components/Workspace';
  * Main App component with routing
  * Manages navigation between landing page and workspace
  */
-function App() {
+function AppContent() {
+  const navigate = useNavigate();
   const [currentSession, setCurrentSession] = useState(null);
   const [recentSessions, setRecentSessions] = useState([]);
 
@@ -32,6 +33,9 @@ function App() {
       newSession,
       ...prev.filter(s => s.id !== sessionId).slice(0, 4) // Keep only 5 recent sessions
     ]);
+
+    // Navigate to workspace
+    navigate('/workspace');
   };
 
   /**
@@ -41,6 +45,7 @@ function App() {
     const session = recentSessions.find(s => s.id === sessionId);
     if (session) {
       setCurrentSession(session);
+      navigate('/workspace');
     }
   };
 
@@ -49,47 +54,57 @@ function App() {
    */
   const handleBackToLanding = () => {
     setCurrentSession(null);
+    navigate('/');
   };
 
   return (
-    <BrowserRouter>
-      <div className="app">
-        <Routes>
-          <Route 
-            path="/" 
-            element={
-              <LandingPage
-                onStartSession={handleStartSession}
-                recentSessions={recentSessions}
-                onLoadSession={handleLoadSession}
-              />
-            } 
-          />
-          <Route 
-            path="/workspace" 
-            element={
-              currentSession ? (
-                <Workspace
-                  onBackToLanding={handleBackToLanding}
-                  initialPrompt={currentSession.prompt}
-                />
-              ) : (
-                <Navigate to="/" replace />
-              )
-            } 
-          />
-          <Route 
-            path="/workspace/:sessionId" 
-            element={
+    <div className="app">
+      <Routes>
+        <Route 
+          path="/" 
+          element={
+            <LandingPage
+              onStartSession={handleStartSession}
+              recentSessions={recentSessions}
+              onLoadSession={handleLoadSession}
+            />
+          } 
+        />
+        <Route 
+          path="/workspace" 
+          element={
+            currentSession ? (
               <Workspace
                 onBackToLanding={handleBackToLanding}
-                initialPrompt={currentSession?.prompt}
+                initialPrompt={currentSession.prompt}
               />
-            } 
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </div>
+            ) : (
+              <Navigate to="/" replace />
+            )
+          } 
+        />
+        <Route 
+          path="/workspace/:sessionId" 
+          element={
+            <Workspace
+              onBackToLanding={handleBackToLanding}
+              initialPrompt={currentSession?.prompt}
+            />
+          } 
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </div>
+  );
+}
+
+/**
+ * Main App component with BrowserRouter
+ */
+function App() {
+  return (
+    <BrowserRouter>
+      <AppContent />
     </BrowserRouter>
   );
 }
