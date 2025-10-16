@@ -180,10 +180,18 @@ function App() {
             <div className="examples">
               <h3>Try asking:</h3>
               <ul>
-                <li>"Explain how React hooks work"</li>
-                <li>"Write a Python function to sort a list"</li>
-                <li>"What's the difference between var, let, and const?"</li>
-                <li>"Help me debug this code..."</li>
+                <li onClick={() => setInput('Explain how React hooks work')}>
+                  "Explain how React hooks work"
+                </li>
+                <li onClick={() => setInput('Write a Python function to sort a list')}>
+                  "Write a Python function to sort a list"
+                </li>
+                <li onClick={() => setInput("What's the difference between var, let, and const?")}>
+                  "What's the difference between var, let, and const?"
+                </li>
+                <li onClick={() => setInput('Help me debug this code...')}>
+                  "Help me debug this code..."
+                </li>
               </ul>
             </div>
           </div>
