@@ -9,8 +9,9 @@ import Header from './Header';
  * @param {Function} props.onStartSession - Handler to start a new coding session
  * @param {Array} props.recentSessions - Array of recent session objects
  * @param {Function} props.onLoadSession - Handler to load an existing session
+ * @param {Function} props.onNavigate - Navigation handler for logo click
  */
-function LandingPage({ onStartSession, recentSessions = [], onLoadSession }) {
+function LandingPage({ onStartSession, recentSessions = [], onLoadSession, onNavigate }) {
   const [input, setInput] = useState('');
 
   // Predefined coding categories for inspiration
@@ -64,7 +65,7 @@ function LandingPage({ onStartSession, recentSessions = [], onLoadSession }) {
       <Header 
         sessionInfo={null} 
         isConnected={false} 
-        onNavigate={() => {}} 
+        onNavigate={onNavigate} 
       />
       
       <main className="landing-main">

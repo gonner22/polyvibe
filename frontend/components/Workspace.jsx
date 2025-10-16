@@ -20,6 +20,30 @@ function Workspace({ onBackToLanding, initialPrompt }) {
   const [currentOutput, setCurrentOutput] = useState('');
   const currentResponse = useRef('');
 
+  /**
+   * Send message through WebSocket
+   */
+  const sendMessage = (message) => {
+    console.log('📤 Attempting to send message:', message);
+    console.log('📊 WebSocket state:', { ws: !!ws, isConnected, isLoading });
+    
+    if (!ws || !isConnected || isLoading) {
+      console.log('❌ Cannot send message - conditions not met');
+      return;
+    }
+
+    console.log('✅ Sending message to WebSocket');
+    setMessages(prev => [...prev, 
+      { role: 'user', content: message },
+      { role: 'assistant', content: '' }
+    ]);
+    
+    ws.send(JSON.stringify({ message }));
+    setIsLoading(true);
+    currentResponse.current = '';
+    setCurrentOutput('');
+  };
+
   // Initialize WebSocket connection
   useEffect(() => {
     const socket = new WebSocket('ws://localhost:3001?session=user1');
@@ -42,9 +66,13 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           
           // Send initial prompt if provided
           if (initialPrompt) {
+            console.log('🚀 Initial prompt detected:', initialPrompt);
             setTimeout(() => {
+              console.log('⏰ Sending initial prompt after timeout');
               sendMessage(initialPrompt);
             }, 1000);
+          } else {
+            console.log('ℹ️ No initial prompt provided');
           }
           break;
 
@@ -87,23 +115,6 @@ function Workspace({ onBackToLanding, initialPrompt }) {
     setWs(socket);
     return () => socket.close();
   }, [initialPrompt]);
-
-  /**
-   * Send message through WebSocket
-   */
-  const sendMessage = (message) => {
-    if (!ws || !isConnected || isLoading) return;
-
-    setMessages(prev => [...prev, 
-      { role: 'user', content: message },
-      { role: 'assistant', content: '' }
-    ]);
-    
-    ws.send(JSON.stringify({ message }));
-    setIsLoading(true);
-    currentResponse.current = '';
-    setCurrentOutput('');
-  };
 
   /**
    * Clear chat history

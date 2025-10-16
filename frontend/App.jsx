@@ -67,6 +67,7 @@ function AppContent() {
               onStartSession={handleStartSession}
               recentSessions={recentSessions}
               onLoadSession={handleLoadSession}
+              onNavigate={handleBackToLanding}
             />
           } 
         />
