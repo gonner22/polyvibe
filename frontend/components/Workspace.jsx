@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Header from './Header';
 import ChatPanel from './ChatPanel';
 import PreviewPanel from './PreviewPanel';
+import FilesPanel from './FilesPanel';
 import ToolExecutor from './ToolExecutor';
 import StructuredChat from './StructuredChat';
 
@@ -20,6 +21,8 @@ function Workspace({ onBackToLanding, initialPrompt }) {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionInfo, setSessionInfo] = useState(null);
   const [currentOutput, setCurrentOutput] = useState('');
+  const [currentProject, setCurrentProject] = useState(null);
+  const [selectedFile, setSelectedFile] = useState(null);
   const currentResponse = useRef('');
 
   /**
@@ -170,6 +173,11 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           });
           break;
 
+        case 'project-created':
+          console.log('📁 Project created:', data.project);
+          setCurrentProject(data.project);
+          break;
+
         case 'done':
           console.log('✅ Response completed');
           setIsLoading(false);
@@ -311,11 +319,19 @@ function Workspace({ onBackToLanding, initialPrompt }) {
             />
           </div>
           
+          <div className="files-panel-container">
+            <FilesPanel
+              project={currentProject}
+              onFileSelect={setSelectedFile}
+            />
+          </div>
+          
           <div className="preview-panel-container">
             <PreviewPanel
               currentOutput={currentOutput}
               codeBlocks={extractCodeBlocks()}
               onExport={handleExport}
+              selectedFile={selectedFile}
             />
           </div>
         </div>

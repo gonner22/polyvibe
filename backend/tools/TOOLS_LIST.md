@@ -24,6 +24,13 @@ This document provides a comprehensive list of all available tools in the PolyVi
 | `web_fetch` | WebFetch | Fetch content from URL | `url` (string) | 30 minutes |
 | `web_search` | WebSearch | Perform web search | `query` (string), `limit` (number) | 30 minutes |
 
+### 🌦️ Weather Tools
+
+| Tool Name | Display Name | Description | Parameters | Cache TTL |
+|-----------|--------------|-------------|------------|-----------|
+| `get_weather` | GetWeather | Get current weather for a location | `location` (string), `units` (string) | 30 minutes |
+| `get_forecast` | GetForecast | Get weather forecast for a location | `location` (string), `days` (number), `units` (string) | 60 minutes |
+
 ### ⚙️ System Tools
 
 | Tool Name | Display Name | Description | Parameters | Cache TTL |

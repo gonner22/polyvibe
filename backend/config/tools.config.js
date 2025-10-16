@@ -21,7 +21,9 @@ export const TOOLS_CONFIG = {
       'glob_search': 300000, // 5 minutes
       'web_fetch': 1800000, // 30 minutes
       'web_search': 1800000, // 30 minutes
-      'read_many_files': 600000 // 10 minutes
+      'read_many_files': 600000, // 10 minutes
+      'get_weather': 1800000, // 30 minutes (weather data)
+      'get_forecast': 3600000 // 60 minutes (forecast data)
     }
   },
 

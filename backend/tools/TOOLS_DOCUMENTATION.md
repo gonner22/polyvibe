@@ -39,6 +39,7 @@ backend/
   - `shellExecutor.js` - Shell commands
   - `webExecutor.js` - Web requests and searches
   - `memoryExecutor.js` - Memory operations
+  - `weatherExecutor.js` - Weather data operations
 
 ### 3. Templates (`templates/`)
 - **Purpose**: Standardized templates for different project types
@@ -76,6 +77,10 @@ backend/
 ### Web Tools
 - `web_fetch` - Fetch content from URLs
 - `web_search` - Perform web searches
+
+### Weather Tools
+- `get_weather` - Get current weather for a location
+- `get_forecast` - Get weather forecast for a location
 
 ### System Tools
 - `run_shell_command` - Execute shell commands
@@ -135,10 +140,18 @@ const result = await toolRegistry.executeTool('list_directory', {
 }, context, { useCache: true });
 ```
 
-### Template Usage
+### Weather Tool Usage
 ```javascript
-const template = webTemplates.getStandardTemplate();
-const tools = webTemplates.getToolsForWeb();
+// Get current weather
+const weather = await toolRegistry.executeTool('get_weather', {
+  location: 'New York'
+}, context);
+
+// Get weather forecast
+const forecast = await toolRegistry.executeTool('get_forecast', {
+  location: 'London',
+  days: 5
+}, context);
 ```
 
 ## Maintenance

@@ -59,11 +59,13 @@ export class ToolRegistry {
       const { ShellExecutor } = await import('../executors/shellExecutor.js');
       const { WebExecutor } = await import('../executors/webExecutor.js');
       const { MemoryExecutor } = await import('../executors/memoryExecutor.js');
+      const { WeatherExecutor } = await import('../executors/weatherExecutor.js');
       
       this.executors.set('filesystem', new FileSystemExecutor(this.logger));
       this.executors.set('shell', new ShellExecutor(this.logger));
       this.executors.set('web', new WebExecutor(this.logger));
       this.executors.set('memory', new MemoryExecutor(this.logger));
+      this.executors.set('weather', new WeatherExecutor(this.logger));
       
       this.logger.debug('Tool executors loaded successfully');
     } catch (error) {
@@ -191,6 +193,41 @@ export class ToolRegistry {
         },
         executor: 'shell',
         method: 'execute'
+      },
+      
+      // Weather Tools
+      {
+        name: 'get_weather',
+        displayName: 'GetWeather',
+        category: 'weather',
+        description: 'Get current weather for a location',
+        parameters: {
+          type: 'object',
+          properties: {
+            location: { type: 'string', description: 'Location to get weather for' },
+            units: { type: 'string', description: 'Units (metric or imperial)', default: 'metric' }
+          },
+          required: ['location']
+        },
+        executor: 'weather',
+        method: 'getWeather'
+      },
+      {
+        name: 'get_forecast',
+        displayName: 'GetForecast',
+        category: 'weather',
+        description: 'Get weather forecast for a location',
+        parameters: {
+          type: 'object',
+          properties: {
+            location: { type: 'string', description: 'Location to get forecast for' },
+            days: { type: 'number', description: 'Number of days (max 7)', default: 5 },
+            units: { type: 'string', description: 'Units (metric or imperial)', default: 'metric' }
+          },
+          required: ['location']
+        },
+        executor: 'weather',
+        method: 'getForecast'
       }
     ];
 

@@ -2,6 +2,7 @@ import express from 'express';
 import { WebSocketServer } from 'ws';
 import cors from 'cors';
 import http from 'http';
+import path from 'path';
 import { config } from 'dotenv';
 import {
   Config,
@@ -13,6 +14,7 @@ import {
   executeToolCall,
 } from '@qwen-code/qwen-code-core';
 import { toolService } from './services/toolService.js';
+import { projectService } from './services/projectService.js';
 
 config();
 
@@ -22,6 +24,7 @@ const wss = new WebSocketServer({ server });
 
 app.use(cors());
 app.use(express.json());
+app.use(express.static('public'));
 
 // In-memory session storage
 const sessions = new Map();
@@ -62,6 +65,49 @@ app.get('/tools', (req, res) => {
   } catch (error) {
     res.status(500).json({
       error: 'Failed to get tools information',
+      message: error.message
+    });
+  }
+});
+
+// Get current project files
+app.get('/api/project/files', async (req, res) => {
+  try {
+    const currentProject = projectService.getCurrentProject();
+    
+    if (!currentProject) {
+      return res.json({
+        files: [],
+        project: null
+      });
+    }
+
+    res.json({
+      files: currentProject.files || [],
+      project: {
+        id: currentProject.id,
+        name: currentProject.name,
+        path: currentProject.fullName,
+        type: currentProject.metadata.type,
+        status: currentProject.metadata.status
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: 'Failed to get project files',
+      message: error.message
+    });
+  }
+});
+
+// Get all projects
+app.get('/api/projects', async (req, res) => {
+  try {
+    const projects = await projectService.listProjects();
+    res.json({ projects });
+  } catch (error) {
+    res.status(500).json({
+      error: 'Failed to list projects',
       message: error.message
     });
   }
@@ -286,6 +332,28 @@ wss.on('connection', async (ws, req) => {
       const geminiClient = sessions.get(sessionId);
       const qwenConfig = geminiClient.config;
       
+      // Create project for this session if it doesn't exist
+      let currentProject = projectService.getCurrentProject();
+      if (!currentProject || currentProject.sessionId !== sessionId) {
+        currentProject = await projectService.createProject(message, sessionId);
+        
+        // Update Qwen config to use project directory
+        qwenConfig.targetDir = currentProject.path;
+        qwenConfig.cwd = currentProject.path;
+        
+        // Notify frontend about project creation
+        ws.send(JSON.stringify({
+          type: 'project-created',
+          project: {
+            id: currentProject.id,
+            name: currentProject.name,
+            path: currentProject.fullName
+          }
+        }));
+        
+        console.log(`📁 Project directory: ${currentProject.fullName}`);
+      }
+      
       // Implement the tool execution loop (similar to nonInteractiveCli.ts)
       let currentMessages = [{ role: 'user', parts: [{ text: message }] }];
       let turnCount = 0;
@@ -348,6 +416,18 @@ wss.on('connection', async (ws, req) => {
                   error: toolResponse.error.message
                 }));
               } else {
+                // Track file creation
+                if (requestInfo.name === 'write' && requestInfo.args?.file_path) {
+                  const fileName = path.basename(requestInfo.args.file_path);
+                  const content = requestInfo.args.new_string || '';
+                  
+                  try {
+                    await projectService.addFile(fileName, content);
+                  } catch (error) {
+                    console.warn(`Failed to track file: ${fileName}`, error.message);
+                  }
+                }
+                
                 ws.send(JSON.stringify({
                   type: 'tool-completed',
                   toolName: requestInfo.name,
@@ -406,6 +486,9 @@ wss.on('connection', async (ws, req) => {
 async function initializeServer() {
   try {
     console.log('🔧 Initializing server components...');
+    
+    // Initialize project service
+    await projectService.initialize();
     
     // Initialize tool service
     await toolService.initialize();
