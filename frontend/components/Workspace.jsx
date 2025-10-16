@@ -77,6 +77,7 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           break;
 
         case 'chunk':
+          console.log('📝 Received chunk:', data.text);
           currentResponse.current += data.text;
           setCurrentOutput(currentResponse.current);
           setMessages(prev => {
@@ -88,11 +89,13 @@ function Workspace({ onBackToLanding, initialPrompt }) {
                 content: currentResponse.current
               };
             }
+            console.log('💬 Updated messages:', newMessages);
             return newMessages;
           });
           break;
 
         case 'done':
+          console.log('✅ Response completed');
           setIsLoading(false);
           currentResponse.current = '';
           break;

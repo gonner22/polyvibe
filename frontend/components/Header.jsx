@@ -8,8 +8,9 @@ import React from 'react';
  * @param {Object} props.sessionInfo - Session information containing model and authType
  * @param {boolean} props.isConnected - WebSocket connection status
  * @param {Function} props.onNavigate - Navigation handler for logo click
+ * @param {boolean} props.showModel - Whether to show model information
  */
-function Header({ sessionInfo, isConnected, onNavigate }) {
+function Header({ sessionInfo, isConnected, onNavigate, showModel = true }) {
   return (
     <header>
       <div className="header-left">
@@ -25,7 +26,7 @@ function Header({ sessionInfo, isConnected, onNavigate }) {
       </div>
       
       <div className="header-right">
-        {sessionInfo && (
+        {showModel && sessionInfo && (
           <span className="model-info">
             {sessionInfo.model || 'qwen3-coder-plus'}
           </span>

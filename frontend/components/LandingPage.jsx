@@ -65,7 +65,8 @@ function LandingPage({ onStartSession, recentSessions = [], onLoadSession, onNav
       <Header 
         sessionInfo={null} 
         isConnected={false} 
-        onNavigate={onNavigate} 
+        onNavigate={onNavigate}
+        showModel={false}
       />
       
       <main className="landing-main">
