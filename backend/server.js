@@ -162,6 +162,9 @@ wss.on('connection', async (ws, req) => {
         
         const data = chunk.value || chunk;
         
+        // Log chunk structure for debugging
+        console.log('📦 Chunk type:', chunk.type, 'has value:', !!chunk.value);
+        
         if (typeof data === 'string') {
           text = data;
         } else if (data.text) {
@@ -175,7 +178,10 @@ wss.on('connection', async (ws, req) => {
         }
         
         if (text) {
+          console.log('📤 Sending chunk to client:', text.substring(0, 50));
           ws.send(JSON.stringify({ type: 'chunk', text }));
+        } else {
+          console.log('⚠️ No text extracted from chunk');
         }
       }
       
