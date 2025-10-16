@@ -10,6 +10,7 @@ import {
   createContentGeneratorConfig,
   AuthType,
 } from '@qwen-code/qwen-code-core';
+import { toolService } from './services/toolService.js';
 
 config();
 
@@ -28,8 +29,76 @@ app.get('/health', (req, res) => {
   res.json({ 
     status: 'ok',
     timestamp: new Date().toISOString(),
-    sessions: sessions.size
+    sessions: sessions.size,
+    toolsReady: toolService.isReady()
   });
+});
+
+// Tools information endpoint
+app.get('/tools', (req, res) => {
+  try {
+    if (!toolService.isReady()) {
+      return res.status(503).json({
+        error: 'Tool service not ready',
+        status: 'initializing'
+      });
+    }
+
+    const statistics = toolService.getStatistics();
+    const allTools = toolService.toolRegistry.getAllTools();
+    
+    res.json({
+      status: 'ready',
+      statistics,
+      tools: allTools.map(tool => ({
+        name: tool.name,
+        displayName: tool.displayName,
+        category: tool.category,
+        description: tool.description
+      }))
+    });
+  } catch (error) {
+    res.status(500).json({
+      error: 'Failed to get tools information',
+      message: error.message
+    });
+  }
+});
+
+// Tool execution endpoint (for testing)
+app.post('/tools/execute', async (req, res) => {
+  try {
+    if (!toolService.isReady()) {
+      return res.status(503).json({
+        error: 'Tool service not ready'
+      });
+    }
+
+    const { toolName, params } = req.body;
+    
+    if (!toolName) {
+      return res.status(400).json({
+        error: 'toolName is required'
+      });
+    }
+
+    const result = await toolService.executeTool(
+      toolName,
+      params || {},
+      { basePath: process.cwd() }
+    );
+
+    res.json({
+      success: true,
+      toolName,
+      result
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Tool execution failed'
+    });
+  }
 });
 
 // Get available models
@@ -127,12 +196,76 @@ wss.on('connection', async (ws, req) => {
   // Handle incoming messages
   ws.on('message', async (data) => {
     try {
-      const { type, message } = JSON.parse(data.toString());
+      const parsedData = JSON.parse(data.toString());
+      const { type, message, toolRequest } = parsedData;
       
       if (type === 'stop') {
         // Handle stop request
         ws.send(JSON.stringify({ type: 'stopped' }));
         return;
+      }
+
+      // Handle tool execution request
+      if (type === 'tool-request' && toolRequest) {
+        try {
+          console.log(`🔧 Tool request: ${toolRequest.toolName}`, toolRequest.params);
+          
+          const result = await toolService.executeTool(
+            toolRequest.toolName,
+            toolRequest.params,
+            { sessionId, basePath: process.cwd() },
+            { useCache: toolRequest.useCache !== false }
+          );
+          
+          ws.send(JSON.stringify({
+            type: 'tool-result',
+            toolName: toolRequest.toolName,
+            result,
+            success: true
+          }));
+          
+          console.log(`✅ Tool executed successfully: ${toolRequest.toolName}`);
+          return;
+          
+        } catch (error) {
+          console.error(`❌ Tool execution failed: ${toolRequest.toolName}`, error);
+          
+          ws.send(JSON.stringify({
+            type: 'tool-error',
+            toolName: toolRequest.toolName,
+            error: error.message || 'Tool execution failed',
+            success: false
+          }));
+          return;
+        }
+      }
+
+      // Handle structured prompt request
+      if (type === 'structured-prompt' && message) {
+        try {
+          console.log(`📋 Processing structured prompt: ${message.substring(0, 50)}...`);
+          
+          const structuredPrompt = toolService.processPrompt(message);
+          
+          ws.send(JSON.stringify({
+            type: 'structured-response',
+            prompt: structuredPrompt,
+            success: true
+          }));
+          
+          console.log(`✅ Structured prompt generated: ${structuredPrompt.title}`);
+          return;
+          
+        } catch (error) {
+          console.error(`❌ Failed to process structured prompt:`, error);
+          
+          ws.send(JSON.stringify({
+            type: 'structured-error',
+            error: error.message || 'Failed to process prompt',
+            success: false
+          }));
+          return;
+        }
       }
 
       const client = sessions.get(sessionId);
@@ -207,9 +340,27 @@ wss.on('connection', async (ws, req) => {
   });
 });
 
+// Initialize tool service
+async function initializeServer() {
+  try {
+    console.log('🔧 Initializing server components...');
+    
+    // Initialize tool service
+    await toolService.initialize();
+    
+    console.log('✅ All server components initialized successfully');
+  } catch (error) {
+    console.error('❌ Failed to initialize server components:', error);
+    process.exit(1);
+  }
+}
+
 const PORT = process.env.PORT || 3001;
-server.listen(PORT, () => {
-  console.log(`
+
+// Start server after initialization
+initializeServer().then(() => {
+  server.listen(PORT, () => {
+    console.log(`
 ╔═══════════════════════════════════════════════════════╗
 ║                                                       ║
 ║   🚀 PolyVibe Backend Server                         ║
@@ -219,14 +370,24 @@ server.listen(PORT, () => {
 ║                                                       ║
 ║   Status:       ✅ Running                            ║
 ║   Auth Mode:    ${process.env.OPENAI_API_KEY ? 'OpenAI Compatible' : 'Qwen OAuth (Free)'}           ║
+║   Tools System: ✅ Ready                              ║
 ║                                                       ║
 ╚═══════════════════════════════════════════════════════╝
-  `);
+    `);
+  });
 });
 
 // Graceful shutdown
-process.on('SIGTERM', () => {
+process.on('SIGTERM', async () => {
   console.log('🛑 SIGTERM received, shutting down gracefully...');
+  
+  try {
+    // Shutdown tool service
+    await toolService.shutdown();
+  } catch (error) {
+    console.error('Error shutting down tool service:', error);
+  }
+  
   server.close(() => {
     console.log('✅ Server closed');
     process.exit(0);
