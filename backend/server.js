@@ -135,11 +135,12 @@ wss.on('connection', async (ws, req) => {
         targetDir: process.cwd(),
         cwd: process.cwd(),
         debugMode: false,
-        model: process.env.OPENAI_MODEL || 'qwen-coder-turbo-latest',
+        model: process.env.QWEN_MODEL || process.env.OPENAI_MODEL || 'qwen-turbo',
         usageStatisticsEnabled: false,
         authType: authType,
-        approvalMode: 'yolo',  // Auto-approve tools but for web we'll handle differently
+        approvalMode: 'yolo',  // Auto-approve tools for web mode
         interactive: false,
+        // Note: We let Qwen use its tools but handle them gracefully in web mode
       });
 
       // Initialize config (sets up tool registry)
@@ -282,9 +283,20 @@ wss.on('connection', async (ws, req) => {
 
       const chat = client.getChat();
       
+      // Create structured prompt that encourages file creation
+      const enhancedMessage = `${message}
+
+Please follow this approach:
+1. Analyze the request and create a brief plan
+2. Create all necessary files using the write_file tool
+3. For web projects, include HTML, CSS, and JavaScript files
+4. Provide a summary of what was created
+
+Important: Actually CREATE the files, don't just show the code. Use the available tools to write files to disk.`;
+      
       // Send streaming response
       const stream = await chat.sendMessageStream(
-        { message: message },
+        { message: enhancedMessage },
         sessionId
       );
       
@@ -297,6 +309,27 @@ wss.on('connection', async (ws, req) => {
         
         // Log chunk structure for debugging
         console.log('📦 Chunk type:', chunk.type, 'has value:', !!chunk.value);
+        
+        // Check for tool calls
+        if (data.toolCalls || data.tool_calls || chunk.type === 'toolCall') {
+          const toolCalls = data.toolCalls || data.tool_calls || [data];
+          console.log('🔧 Tool calls detected:', toolCalls);
+          
+          // Notify frontend about tool execution
+          for (const toolCall of toolCalls) {
+            const toolName = toolCall.function?.name || toolCall.name;
+            const toolArgs = toolCall.function?.arguments || toolCall.arguments;
+            
+            console.log(`🔧 Executing tool: ${toolName}`);
+            
+            ws.send(JSON.stringify({
+              type: 'tool-executing',
+              toolName,
+              args: toolArgs
+            }));
+          }
+          continue;
+        }
         
         if (typeof data === 'string') {
           text = data;
