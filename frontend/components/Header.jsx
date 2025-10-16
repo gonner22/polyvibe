@@ -31,9 +31,11 @@ function Header({ sessionInfo, isConnected, onNavigate, showModel = true }) {
             {sessionInfo.model || 'qwen3-coder-plus'}
           </span>
         )}
-        <span className={isConnected ? 'status connected' : 'status disconnected'}>
-          {isConnected ? '🟢 Connected' : '🔴 Disconnected'}
-        </span>
+        {showModel && (
+          <span className={isConnected ? 'status connected' : 'status disconnected'}>
+            {isConnected ? '🟢 Connected' : '🔴 Disconnected'}
+          </span>
+        )}
       </div>
     </header>
   );

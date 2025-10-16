@@ -38,7 +38,7 @@ function Workspace({ onBackToLanding, initialPrompt }) {
       { role: 'assistant', content: '' }
     ]);
     
-    socket.send(JSON.stringify({ message }));
+    socket.send(JSON.stringify({ type: 'message', message }));
     setIsLoading(true);
     currentResponse.current = '';
     setCurrentOutput('');
