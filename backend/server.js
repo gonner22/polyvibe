@@ -9,6 +9,8 @@ import {
   createContentGenerator,
   createContentGeneratorConfig,
   AuthType,
+  GeminiEventType,
+  executeToolCall,
 } from '@qwen-code/qwen-code-core';
 import { toolService } from './services/toolService.js';
 
@@ -281,78 +283,105 @@ wss.on('connection', async (ws, req) => {
 
       console.log(`💬 Message from ${sessionId}: ${message.substring(0, 50)}...`);
 
-      const chat = client.getChat();
+      const geminiClient = sessions.get(sessionId);
+      const qwenConfig = geminiClient.config;
       
-      // Create structured prompt that encourages file creation
-      const enhancedMessage = `${message}
-
-Please follow this approach:
-1. Analyze the request and create a brief plan
-2. Create all necessary files using the write_file tool
-3. For web projects, include HTML, CSS, and JavaScript files
-4. Provide a summary of what was created
-
-Important: Actually CREATE the files, don't just show the code. Use the available tools to write files to disk.`;
+      // Implement the tool execution loop (similar to nonInteractiveCli.ts)
+      let currentMessages = [{ role: 'user', parts: [{ text: message }] }];
+      let turnCount = 0;
+      const maxTurns = 10; // Prevent infinite loops
       
-      // Send streaming response
-      const stream = await chat.sendMessageStream(
-        { message: enhancedMessage },
-        sessionId
-      );
-      
-      for await (const chunk of stream) {
-        // Extract text from the response chunk
-        // Handle the { type: "chunk", value: {...} } structure
-        let text = '';
+      while (turnCount < maxTurns) {
+        turnCount++;
+        const toolCallRequests = [];
         
-        const data = chunk.value || chunk;
+        // Send message to model and collect events
+        const stream = geminiClient.sendMessageStream(
+          currentMessages[0]?.parts || [],
+          new AbortController().signal,
+          `prompt-${Date.now()}`
+        );
         
-        // Log chunk structure for debugging
-        console.log('📦 Chunk type:', chunk.type, 'has value:', !!chunk.value);
-        
-        // Check for tool calls
-        if (data.toolCalls || data.tool_calls || chunk.type === 'toolCall') {
-          const toolCalls = data.toolCalls || data.tool_calls || [data];
-          console.log('🔧 Tool calls detected:', toolCalls);
-          
-          // Notify frontend about tool execution
-          for (const toolCall of toolCalls) {
-            const toolName = toolCall.function?.name || toolCall.name;
-            const toolArgs = toolCall.function?.arguments || toolCall.arguments;
+        for await (const event of stream) {
+          if (event.type === GeminiEventType.Content) {
+            // Send text content to client
+            const text = event.value;
+            if (text) {
+              console.log('📤 Sending text:', text.substring(0, 50));
+              ws.send(JSON.stringify({ type: 'chunk', text }));
+            }
+          } else if (event.type === GeminiEventType.ToolCallRequest) {
+            // Collect tool call requests
+            toolCallRequests.push(event.value);
+            console.log(`🔧 Tool call requested: ${event.value.name}`);
             
-            console.log(`🔧 Executing tool: ${toolName}`);
-            
+            // Notify frontend
             ws.send(JSON.stringify({
               type: 'tool-executing',
-              toolName,
-              args: toolArgs
+              toolName: event.value.name,
+              args: event.value.args
             }));
           }
-          continue;
         }
         
-        if (typeof data === 'string') {
-          text = data;
-        } else if (data.text) {
-          text = data.text;
-        } else if (data.delta?.text) {
-          text = data.delta.text;
-        } else if (data.choices?.[0]?.delta?.content) {
-          text = data.choices[0].delta.content;
-        } else if (data.candidates?.[0]?.content?.parts?.[0]?.text) {
-          text = data.candidates[0].content.parts[0].text;
-        }
-        
-        if (text) {
-          console.log('📤 Sending chunk to client:', text.substring(0, 50));
-          ws.send(JSON.stringify({ type: 'chunk', text }));
+        // If there are tool calls, execute them and continue the loop
+        if (toolCallRequests.length > 0) {
+          console.log(`🔧 Executing ${toolCallRequests.length} tool(s)...`);
+          const toolResponseParts = [];
+          
+          for (const requestInfo of toolCallRequests) {
+            try {
+              const toolResponse = await executeToolCall(
+                qwenConfig,
+                requestInfo,
+                new AbortController().signal
+              );
+              
+              console.log(`✅ Tool executed: ${requestInfo.name}`);
+              
+              if (toolResponse.error) {
+                console.error(`❌ Tool error: ${requestInfo.name}`, toolResponse.error.message);
+                
+                ws.send(JSON.stringify({
+                  type: 'tool-error',
+                  toolName: requestInfo.name,
+                  error: toolResponse.error.message
+                }));
+              } else {
+                ws.send(JSON.stringify({
+                  type: 'tool-completed',
+                  toolName: requestInfo.name,
+                  result: toolResponse.resultDisplay
+                }));
+              }
+              
+              if (toolResponse.responseParts) {
+                toolResponseParts.push(...toolResponse.responseParts);
+              }
+            } catch (error) {
+              console.error(`❌ Failed to execute tool ${requestInfo.name}:`, error);
+              
+              ws.send(JSON.stringify({
+                type: 'tool-error',
+                toolName: requestInfo.name,
+                error: error.message || 'Tool execution failed'
+              }));
+            }
+          }
+          
+          // Set next message as tool responses
+          currentMessages = [{ role: 'user', parts: toolResponseParts }];
+          
+          // Continue the loop to let model process tool results
+          console.log(`🔄 Continuing with tool results...`);
         } else {
-          console.log('⚠️ No text extracted from chunk');
+          // No more tool calls, we're done
+          break;
         }
       }
       
       ws.send(JSON.stringify({ type: 'done' }));
-      console.log(`✅ Response completed for ${sessionId}`);
+      console.log(`✅ Response completed for ${sessionId} (${turnCount} turns)`);
     } catch (error) {
       console.error('❌ Error processing message:', error);
       ws.send(JSON.stringify({ 
