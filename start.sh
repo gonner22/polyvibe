@@ -32,10 +32,10 @@ echo "Press Ctrl+C to stop both servers"
 echo ""
 
 # Start backend and frontend concurrently
-cd backend && npm run dev &
+(cd backend && npm run dev) &
 BACKEND_PID=$!
 
-cd ../frontend && npm run dev &
+(cd frontend && npm run dev) &
 FRONTEND_PID=$!
 
 # Wait for both processes
