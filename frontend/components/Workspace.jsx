@@ -1,0 +1,187 @@
+import React, { useState, useEffect, useRef } from 'react';
+import Header from './Header';
+import ChatPanel from './ChatPanel';
+import PreviewPanel from './PreviewPanel';
+
+/**
+ * Workspace component - Main split-view interface
+ * Manages chat sessions and displays results in preview panel
+ * 
+ * @param {Object} props - Component props
+ * @param {Function} props.onBackToLanding - Handler to return to landing page
+ * @param {string} props.initialPrompt - Initial prompt from landing page
+ */
+function Workspace({ onBackToLanding, initialPrompt }) {
+  const [messages, setMessages] = useState([]);
+  const [ws, setWs] = useState(null);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [sessionInfo, setSessionInfo] = useState(null);
+  const [currentOutput, setCurrentOutput] = useState('');
+  const currentResponse = useRef('');
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    const socket = new WebSocket('ws://localhost:3001?session=user1');
+    
+    socket.onopen = () => {
+      console.log('✅ WebSocket connected');
+      setIsConnected(true);
+    };
+
+    socket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      
+      switch (data.type) {
+        case 'ready':
+          console.log('✅ Session ready:', data);
+          setSessionInfo({
+            authType: data.authType,
+            model: data.model || 'qwen3-coder-plus'
+          });
+          
+          // Send initial prompt if provided
+          if (initialPrompt) {
+            setTimeout(() => {
+              sendMessage(initialPrompt);
+            }, 1000);
+          }
+          break;
+
+        case 'chunk':
+          currentResponse.current += data.text;
+          setCurrentOutput(currentResponse.current);
+          setMessages(prev => {
+            const newMessages = [...prev];
+            const lastIdx = newMessages.length - 1;
+            if (lastIdx >= 0 && newMessages[lastIdx]?.role === 'assistant') {
+              newMessages[lastIdx] = {
+                ...newMessages[lastIdx],
+                content: currentResponse.current
+              };
+            }
+            return newMessages;
+          });
+          break;
+
+        case 'done':
+          setIsLoading(false);
+          currentResponse.current = '';
+          break;
+
+        case 'error':
+          console.error('❌ WebSocket error:', data.message);
+          setIsLoading(false);
+          currentResponse.current = '';
+          // Could show error toast here
+          break;
+      }
+    };
+
+    socket.onclose = () => {
+      console.log('🔌 WebSocket disconnected');
+      setIsConnected(false);
+      setSessionInfo(null);
+    };
+
+    setWs(socket);
+    return () => socket.close();
+  }, [initialPrompt]);
+
+  /**
+   * Send message through WebSocket
+   */
+  const sendMessage = (message) => {
+    if (!ws || !isConnected || isLoading) return;
+
+    setMessages(prev => [...prev, 
+      { role: 'user', content: message },
+      { role: 'assistant', content: '' }
+    ]);
+    
+    ws.send(JSON.stringify({ message }));
+    setIsLoading(true);
+    currentResponse.current = '';
+    setCurrentOutput('');
+  };
+
+  /**
+   * Clear chat history
+   */
+  const clearChat = () => {
+    setMessages([]);
+    setCurrentOutput('');
+    currentResponse.current = '';
+  };
+
+  /**
+   * Handle export functionality
+   */
+  const handleExport = (content, format) => {
+    const blob = new Blob([content], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `polyvibe-output.${format}`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  /**
+   * Extract code blocks from messages
+   */
+  const extractCodeBlocks = () => {
+    const codeBlocks = [];
+    messages.forEach(msg => {
+      if (msg.content) {
+        // Simple regex to find code blocks (```language\ncode\n```)
+        const codeRegex = /```(\w+)?\n([\s\S]*?)```/g;
+        let match;
+        while ((match = codeRegex.exec(msg.content)) !== null) {
+          codeBlocks.push({
+            type: 'code',
+            language: match[1] || 'text',
+            content: match[2].trim()
+          });
+        }
+      }
+    });
+    return codeBlocks;
+  };
+
+  return (
+    <div className="workspace">
+      <Header 
+        sessionInfo={sessionInfo} 
+        isConnected={isConnected}
+        onNavigate={onBackToLanding}
+      />
+      
+      <div className="workspace-content">
+        <div className="workspace-panels">
+          <div className="chat-panel-container">
+            <ChatPanel
+              messages={messages}
+              onSendMessage={sendMessage}
+              isLoading={isLoading}
+              isConnected={isConnected}
+              onClearChat={clearChat}
+            />
+          </div>
+          
+          <div className="preview-panel-container">
+            <PreviewPanel
+              currentOutput={currentOutput}
+              codeBlocks={extractCodeBlocks()}
+              onExport={handleExport}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Workspace;
