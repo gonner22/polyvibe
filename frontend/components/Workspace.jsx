@@ -23,11 +23,11 @@ function Workspace({ onBackToLanding, initialPrompt }) {
   /**
    * Send message through WebSocket
    */
-  const sendMessage = (message) => {
+  const sendMessage = (socket, message) => {
     console.log('📤 Attempting to send message:', message);
-    console.log('📊 WebSocket state:', { ws: !!ws, isConnected, isLoading });
+    console.log('📊 WebSocket state:', { ws: !!socket, isConnected, isLoading });
     
-    if (!ws || !isConnected || isLoading) {
+    if (!socket || !isConnected || isLoading) {
       console.log('❌ Cannot send message - conditions not met');
       return;
     }
@@ -38,7 +38,7 @@ function Workspace({ onBackToLanding, initialPrompt }) {
       { role: 'assistant', content: '' }
     ]);
     
-    ws.send(JSON.stringify({ message }));
+    socket.send(JSON.stringify({ message }));
     setIsLoading(true);
     currentResponse.current = '';
     setCurrentOutput('');
@@ -69,7 +69,7 @@ function Workspace({ onBackToLanding, initialPrompt }) {
             console.log('🚀 Initial prompt detected:', initialPrompt);
             setTimeout(() => {
               console.log('⏰ Sending initial prompt after timeout');
-              sendMessage(initialPrompt);
+              sendMessage(socket, initialPrompt);
             }, 1000);
           } else {
             console.log('ℹ️ No initial prompt provided');
@@ -115,6 +115,13 @@ function Workspace({ onBackToLanding, initialPrompt }) {
     setWs(socket);
     return () => socket.close();
   }, [initialPrompt]);
+
+  /**
+   * Send message wrapper for ChatPanel
+   */
+  const handleSendMessage = (message) => {
+    sendMessage(ws, message);
+  };
 
   /**
    * Clear chat history
@@ -175,7 +182,7 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           <div className="chat-panel-container">
             <ChatPanel
               messages={messages}
-              onSendMessage={sendMessage}
+              onSendMessage={handleSendMessage}
               isLoading={isLoading}
               isConnected={isConnected}
               onClearChat={clearChat}
