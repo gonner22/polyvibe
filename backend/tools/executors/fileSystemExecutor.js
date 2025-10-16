@@ -7,10 +7,8 @@
 
 import fs from 'fs-extra';
 import path from 'path';
-import glob from 'glob';
-import { promisify } from 'util';
-
-const globAsync = promisify(glob);
+import { glob } from 'glob';
+import { minimatch } from 'minimatch';
 
 /**
  * File System Executor Class
@@ -59,7 +57,7 @@ export class FileSystemExecutor {
       
       // Check for restricted patterns
       for (const pattern of this.restrictedPatterns) {
-        if (glob.minimatch(resolvedPath, pattern)) {
+        if (minimatch(resolvedPath, pattern)) {
           this.logger.warn(`Path matches restricted pattern: ${filePath}`);
           return false;
         }
@@ -210,7 +208,7 @@ export class FileSystemExecutor {
         
         // Check if item should be ignored
         const shouldIgnore = ignore.some(pattern => {
-          return glob.minimatch(item, pattern) || glob.minimatch(itemPath, pattern);
+          return minimatch(item, pattern) || minimatch(itemPath, pattern);
         });
         
         if (!shouldIgnore) {
@@ -313,7 +311,7 @@ export class FileSystemExecutor {
         await searchInFile(fullPath);
       } else if (stats.isDirectory()) {
         // Search in all files in directory
-        const files = await globAsync('**/*', {
+        const files = await glob('**/*', {
           cwd: fullPath,
           nodir: true,
           ignore: this.restrictedPatterns
@@ -371,7 +369,7 @@ export class FileSystemExecutor {
       }
       
       // Search for files matching pattern
-      const files = await globAsync(pattern, {
+      const files = await glob(pattern, {
         cwd: fullPath,
         nodir: true,
         ignore: this.restrictedPatterns

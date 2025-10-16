@@ -5,7 +5,7 @@
  * Provides tool registration, categorization, and execution capabilities.
  */
 
-import { TOOLS_CONFIG, getConfig } from '../../config/tools.config.js';
+import { TOOLS_CONFIG } from '../../config/tools.config.js';
 
 /**
  * Tool Registry Class
@@ -31,11 +31,11 @@ export class ToolRegistry {
     try {
       // Import and initialize cache system
       const { ToolCache } = await import('../cache/toolCache.js');
-      this.cache = new ToolCache(getConfig('cache'));
+      this.cache = new ToolCache(TOOLS_CONFIG.cache);
       
       // Import and initialize logger
       const { ToolLogger } = await import('../logging/toolLogger.js');
-      this.logger = new ToolLogger(getConfig('logging'));
+      this.logger = new ToolLogger(TOOLS_CONFIG.logging);
       
       // Load tool executors
       await this.loadExecutors();
@@ -374,7 +374,7 @@ export class ToolRegistry {
    * @returns {boolean} True if tool should be cached
    */
   shouldCacheTool(toolName) {
-    const cacheConfig = getConfig('cache.toolTTL');
+    const cacheConfig = TOOLS_CONFIG.cache.toolTTL;
     return toolName in cacheConfig;
   }
 

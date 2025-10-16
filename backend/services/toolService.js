@@ -33,7 +33,7 @@ export class ToolService {
       
       // Initialize tool registry
       this.toolRegistry = new ToolRegistry();
-      await this.toolRegistry.initialize();
+      await this.toolRegistry.initializeRegistry();
       
       this.isInitialized = true;
       console.log('✅ Tool Service initialized successfully');
