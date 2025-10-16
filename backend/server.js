@@ -289,7 +289,7 @@ wss.on('connection', async (ws, req) => {
       // Implement the tool execution loop (similar to nonInteractiveCli.ts)
       let currentMessages = [{ role: 'user', parts: [{ text: message }] }];
       let turnCount = 0;
-      const maxTurns = 10; // Prevent infinite loops
+      const maxTurns = 50; // Allow enough turns for complex projects
       
       while (turnCount < maxTurns) {
         turnCount++;
