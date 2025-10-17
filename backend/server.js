@@ -112,6 +112,30 @@ app.get('/api/projects', async (req, res) => {
   }
 });
 
+// Serve project files for preview
+app.get('/preview/:projectId/:fileName', async (req, res) => {
+  try {
+    const { projectId, fileName } = req.params;
+    
+    const content = await projectService.readProjectFile(projectId, fileName);
+    
+    // Set appropriate content type
+    const ext = path.extname(fileName).toLowerCase();
+    const contentTypes = {
+      '.html': 'text/html',
+      '.css': 'text/css',
+      '.js': 'application/javascript',
+      '.json': 'application/json',
+      '.txt': 'text/plain'
+    };
+    
+    res.setHeader('Content-Type', contentTypes[ext] || 'text/plain');
+    res.send(content);
+  } catch (error) {
+    res.status(404).send(`File not found: ${error.message}`);
+  }
+});
+
 // Tool execution endpoint (for testing)
 app.post('/tools/execute', async (req, res) => {
   try {
