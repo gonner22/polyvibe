@@ -15,6 +15,7 @@ import path from 'path';
  */
 export class ProjectService {
   constructor() {
+    // Projects will be saved in backend/generated-projects/
     this.baseOutputDir = path.join(process.cwd(), 'generated-projects');
     this.currentProject = null;
     this.projectsMetadata = new Map();

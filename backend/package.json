@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "weather": "node server.js"
+    "weather": "node server.js",
+    "calculator": "cd calculator-website && node server.js"
   },
   "keywords": [
     "polyvibe",

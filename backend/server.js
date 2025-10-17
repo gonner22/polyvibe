@@ -112,6 +112,14 @@ app.get('/api/projects', async (req, res) => {
   }
 });
 
+// Serve calculator website
+app.use('/calculator', express.static(path.join(process.cwd(), 'calculator-website')));
+
+// Serve calculator index page
+app.get('/calculator', (req, res) => {
+  res.sendFile(path.join(process.cwd(), 'calculator-website', 'index.html'));
+});
+
 // Serve project files for preview
 app.get('/preview/:projectId/:fileName', async (req, res) => {
   try {
@@ -412,7 +420,11 @@ wss.on('connection', async (ws, req) => {
       }
       
       // Implement the tool execution loop (similar to nonInteractiveCli.ts)
-      let currentMessages = [{ role: 'user', parts: [{ text: message }] }];
+      const enhancedMessage = `${message}
+
+IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create subdirectories or nested folders. All project files (HTML, CSS, JS, etc.) should be in the root of the project directory.`;
+
+      let currentMessages = [{ role: 'user', parts: [{ text: enhancedMessage }] }];
       let turnCount = 0;
       const maxTurns = 50; // Allow enough turns for complex projects
       
