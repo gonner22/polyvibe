@@ -178,6 +178,11 @@ function Workspace({ onBackToLanding, initialPrompt }) {
           setCurrentProject(data.project);
           break;
 
+        case 'file-created':
+          console.log('📄 File created:', data.file);
+          // Files panel will automatically update via polling
+          break;
+
         case 'done':
           console.log('✅ Response completed');
           setIsLoading(false);

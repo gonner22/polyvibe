@@ -479,7 +479,7 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
                 new AbortController().signal
               );
               
-              console.log(`✅ Tool executed: ${requestInfo.name}`);
+              console.log(`✅ Tool executed: ${requestInfo.name}`, requestInfo.args);
               
               if (toolResponse.error) {
                 console.error(`❌ Tool error: ${requestInfo.name}`, toolResponse.error.message);
@@ -490,13 +490,22 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
                   error: toolResponse.error.message
                 }));
               } else {
-                // Track file creation
-                if (requestInfo.name === 'write' && requestInfo.args?.file_path) {
-                  const fileName = path.basename(requestInfo.args.file_path);
-                  const content = requestInfo.args.new_string || '';
+                // Track file creation (write_file tool uses 'file_path' and 'content' params)
+                if (requestInfo.name === 'write_file' && requestInfo.args?.file_path) {
+                  const filePath = requestInfo.args.file_path;
+                  const fileName = path.basename(filePath);
+                  const relativePath = path.dirname(filePath).replace(currentProject.path, '').replace(/^\//, '');
+                  const content = requestInfo.args.content || '';
                   
                   try {
-                    await projectService.addFile(fileName, content);
+                    const fileInfo = await projectService.addFile(fileName, content, relativePath);
+                    console.log(`📄 Tracked file: ${fileInfo.path} (${fileInfo.size} bytes)`);
+                    
+                    // Notify frontend about new file
+                    ws.send(JSON.stringify({
+                      type: 'file-created',
+                      file: fileInfo
+                    }));
                   } catch (error) {
                     console.warn(`Failed to track file: ${fileName}`, error.message);
                   }
