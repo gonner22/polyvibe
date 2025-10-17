@@ -360,9 +360,42 @@ wss.on('connection', async (ws, req) => {
       if (!currentProject || currentProject.sessionId !== sessionId) {
         currentProject = await projectService.createProject(message, sessionId);
         
-        // Update Qwen config to use project directory
-        qwenConfig.targetDir = currentProject.path;
-        qwenConfig.cwd = currentProject.path;
+        // Reinitialize Qwen session with project directory
+        console.log('🔄 Reinitializing Qwen session with project directory...');
+        
+        const authType = process.env.OPENAI_API_KEY 
+          ? AuthType.USE_OPENAI 
+          : AuthType.QWEN_OAUTH;
+        
+        const newQwenConfig = new Config({
+          sessionId: sessionId,
+          targetDir: currentProject.path,
+          cwd: currentProject.path,
+          debugMode: false,
+          model: process.env.QWEN_MODEL || process.env.OPENAI_MODEL || 'qwen-turbo',
+          usageStatisticsEnabled: false,
+          authType: authType,
+          approvalMode: 'yolo',
+          interactive: false,
+        });
+
+        await newQwenConfig.initialize();
+        const contentGenConfig = createContentGeneratorConfig(newQwenConfig, authType);
+        
+        if (process.env.OPENAI_API_KEY) {
+          contentGenConfig.apiKey = process.env.OPENAI_API_KEY;
+        }
+        if (process.env.OPENAI_BASE_URL) {
+          contentGenConfig.baseURL = process.env.OPENAI_BASE_URL;
+        }
+
+        const contentGenerator = await createContentGenerator(contentGenConfig, newQwenConfig);
+        const newClient = new GeminiClient(newQwenConfig);
+        await newClient.initialize(contentGenConfig);
+        await newClient.startChat();
+        
+        // Replace old session with new one
+        sessions.set(sessionId, newClient);
         
         // Notify frontend about project creation
         ws.send(JSON.stringify({
@@ -375,6 +408,7 @@ wss.on('connection', async (ws, req) => {
         }));
         
         console.log(`📁 Project directory: ${currentProject.fullName}`);
+        console.log(`✅ Session reinitialized with project directory`);
       }
       
       // Implement the tool execution loop (similar to nonInteractiveCli.ts)
