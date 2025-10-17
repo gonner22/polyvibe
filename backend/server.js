@@ -360,8 +360,8 @@ wss.on('connection', async (ws, req) => {
 
       console.log(`💬 Message from ${sessionId}: ${message.substring(0, 50)}...`);
 
-      const geminiClient = sessions.get(sessionId);
-      const qwenConfig = geminiClient.config;
+      let geminiClient = sessions.get(sessionId);
+      let qwenConfig = geminiClient.config;
       
       // Create project for this session if it doesn't exist
       let currentProject = projectService.getCurrentProject();
@@ -405,6 +405,10 @@ wss.on('connection', async (ws, req) => {
         // Replace old session with new one
         sessions.set(sessionId, newClient);
         
+        // Update references to use new client
+        geminiClient = newClient;
+        qwenConfig = newQwenConfig;
+        
         // Notify frontend about project creation
         ws.send(JSON.stringify({
           type: 'project-created',
@@ -417,6 +421,7 @@ wss.on('connection', async (ws, req) => {
         
         console.log(`📁 Project directory: ${currentProject.fullName}`);
         console.log(`✅ Session reinitialized with project directory`);
+        console.log(`📂 Workspace root: ${newQwenConfig.getWorkspaceContext().getDirectories()[0]}`);
       }
       
       // Implement the tool execution loop (similar to nonInteractiveCli.ts)
