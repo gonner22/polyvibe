@@ -66,7 +66,7 @@ export function StructuredChat({
             ))}
 
             {/* Show enhanced prompt in Base44 style - PolyVibe response */}
-            {enhancedPrompt && (() => {
+            {enhancedPrompt && enhancedPrompt.enhanced && (() => {
               // Parse the enhanced prompt to extract sections
               const enhanced = enhancedPrompt.enhanced;
               const keyFeaturesMatch = enhanced.match(/## Key Features:\n([\s\S]*?)(?=\n## |$)/);

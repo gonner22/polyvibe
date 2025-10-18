@@ -406,7 +406,7 @@ wss.on('connection', async (ws, req) => {
         // Send enhanced prompt to frontend
         ws.send(JSON.stringify({ 
           type: 'enhanced-prompt', 
-          data: enhancedPrompt 
+          ...enhancedPrompt 
         }));
         
         // Initialize progress tracking
