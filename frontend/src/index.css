@@ -1,0 +1,82 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 3.9%; /* #0A0A0A */
+    --foreground: 0 0% 100%; /* #FFFFFF */
+    --card: 0 0% 10%; /* #1A1A1A */
+    --card-foreground: 0 0% 100%;
+    --popover: 0 0% 10%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 271 76% 53%; /* #8A2BE2 - PolyVibe Purple */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 181 100% 41%; /* #00CED1 - PolyVibe Teal */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 0 0% 16.5%; /* #2A2A2A */
+    --muted-foreground: 0 0% 53.3%; /* #888888 */
+    --accent: 181 100% 41%; /* #00CED1 */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 63%; /* #FF4444 */
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 16.5%;
+    --input: 0 0% 16.5%;
+    --ring: 271 76% 53%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-gradient-bg text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Custom scrollbar styles */
+@layer utilities {
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-track {
+    @apply bg-muted rounded-sm;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    @apply bg-primary rounded-sm;
+  }
+  
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    @apply bg-primary/80;
+  }
+}
+
+/* Gradient utilities */
+@layer utilities {
+  .bg-gradient-primary {
+    background: linear-gradient(135deg, #8A2BE2, #FF00FF);
+  }
+  
+  .bg-gradient-secondary {
+    background: linear-gradient(135deg, #00CED1, #00FFFF);
+  }
+  
+  .bg-gradient-bg {
+    background: linear-gradient(180deg, #0A0A0A 0%, #1A0A2E 100%);
+  }
+  
+  .text-gradient-primary {
+    background: linear-gradient(135deg, #8A2BE2, #FF00FF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+}
+
