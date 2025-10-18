@@ -503,13 +503,16 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
             if (text) {
               console.log('📤 Sending text:', text.substring(0, 50));
               
-              // Check if this is the completion message
-              if (text.includes('✅ Application completed successfully!')) {
-                // Send completion message to frontend
+              // Check if this is the completion message or part of it
+              if (text.includes('Application completed successfully') || 
+                  text.includes('✅ Application completed') ||
+                  (text.trim() === '✅' || text.trim() === '!')) {
+                // Send completion message to frontend (don't send as chunk)
                 ws.send(JSON.stringify({
                   type: 'completion',
                   message: '✅ Application completed successfully! Your project is ready to use.'
                 }));
+                // Don't send as chunk - we want it only in chat, not in output
               } else {
                 // Send text chunk to frontend (only if not completion message)
                 ws.send(JSON.stringify({ type: 'chunk', text }));
