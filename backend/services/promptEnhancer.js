@@ -95,32 +95,26 @@ Create all files DIRECTLY in the current directory. Do NOT create subdirectories
   getWebTemplate() {
     return {
       keyFeatures: [
-        'Responsive design with modern UI/UX',
-        'Interactive components and animations',
-        'SEO optimization and performance',
-        'Cross-browser compatibility',
-        'Accessibility compliance (WCAG 2.1)',
-        'Mobile-first responsive layout',
-        'Fast loading and optimized assets'
+        'Fully responsive design that works on all devices',
+        'Interactive UI with smooth animations',
+        'Modern, clean aesthetic with intuitive navigation',
+        'Fast loading times and optimized performance',
+        'Cross-browser compatible (Chrome, Firefox, Safari, Edge)'
       ],
       
       designApproach: [
-        'Clean, intuitive interface design',
-        'Consistent color palette and typography',
-        'Modern design system with reusable components',
-        'Smooth animations and micro-interactions',
-        'User-centered design principles',
-        'Visual hierarchy and clear navigation',
-        'Accessible color contrasts and readable fonts'
+        'Mobile-first responsive layout',
+        'Consistent color scheme and typography',
+        'Clear visual hierarchy and spacing',
+        'Accessibility-focused design (WCAG 2.1)',
+        'Semantic HTML for better SEO'
       ],
       
       structure: [
-        'HTML5 semantic structure',
-        'CSS3 with modern features and variables',
-        'Vanilla JavaScript or modern framework',
-        'Responsive grid and flexbox layouts',
-        'Component-based architecture',
-        'Optimized assets and performance'
+        'Single-page application with HTML/CSS/JavaScript',
+        'Vanilla JavaScript for lightweight performance',
+        'CSS Grid and Flexbox for layouts',
+        'Modular code organization'
       ]
     };
   }
@@ -132,32 +126,27 @@ Create all files DIRECTLY in the current directory. Do NOT create subdirectories
   getAppTemplate() {
     return {
       keyFeatures: [
-        'Interactive user interface',
-        'Real-time functionality',
-        'Data persistence and management',
-        'Cross-platform compatibility',
-        'Performance optimization',
-        'User authentication and security',
-        'Modern development practices'
+        'Interactive and dynamic user interface',
+        'Real-time data updates and synchronization',
+        'Local storage for data persistence',
+        'Intuitive controls and user feedback',
+        'Keyboard shortcuts and accessibility features'
       ],
       
       designApproach: [
         'Component-based architecture',
-        'State management and data flow',
-        'Responsive and adaptive design',
-        'Progressive enhancement',
-        'User experience optimization',
-        'Performance monitoring',
-        'Scalable code structure'
+        'Event-driven programming model',
+        'Clear separation of UI and logic',
+        'Responsive state management',
+        'User-friendly error messages and validation'
       ],
       
       structure: [
-        'Project setup and configuration',
-        'Core application logic',
-        'User interface components',
-        'Data handling and API integration',
-        'Styling and theming',
-        'Testing and optimization'
+        'Modular JavaScript application',
+        'Class-based components for organization',
+        'Local storage API for persistence',
+        'Event listeners for interactivity',
+        'CSS modules for styling'
       ]
     };
   }
@@ -169,32 +158,27 @@ Create all files DIRECTLY in the current directory. Do NOT create subdirectories
   getBackendTemplate() {
     return {
       keyFeatures: [
-        'RESTful API endpoints',
-        'Database integration and management',
-        'Authentication and authorization',
-        'Error handling and validation',
-        'Performance and scalability',
-        'Security best practices',
-        'Documentation and testing'
+        'RESTful API with clear endpoints',
+        'Database integration and queries',
+        'User authentication and authorization',
+        'Input validation and error handling',
+        'Secure data transmission and storage'
       ],
       
       designApproach: [
-        'Modular and maintainable architecture',
-        'Separation of concerns',
-        'Middleware and routing patterns',
-        'Data validation and sanitization',
-        'Logging and monitoring',
-        'Environment configuration',
-        'Code organization and standards'
+        'Layered architecture (routes, controllers, services)',
+        'RESTful API design principles',
+        'Middleware for authentication and validation',
+        'Environment-based configuration',
+        'Comprehensive error handling'
       ],
       
       structure: [
-        'Server setup and configuration',
-        'API route definitions',
+        'Express.js server setup',
+        'Route definitions and controllers',
         'Database models and schemas',
-        'Middleware and utilities',
-        'Authentication system',
-        'Error handling and logging'
+        'Middleware functions',
+        'Utility and helper modules'
       ]
     };
   }
@@ -207,31 +191,26 @@ Create all files DIRECTLY in the current directory. Do NOT create subdirectories
     return {
       keyFeatures: [
         'Complete frontend and backend integration',
-        'Real-time communication and updates',
         'User authentication and session management',
-        'Database design and optimization',
-        'API design and documentation',
-        'Deployment and DevOps practices',
-        'Monitoring and analytics'
+        'Database with CRUD operations',
+        'Real-time data synchronization',
+        'Responsive UI with API integration'
       ],
       
       designApproach: [
-        'Full-stack architecture patterns',
-        'Client-server communication',
-        'State synchronization',
-        'Security across all layers',
-        'Performance optimization',
-        'Scalability planning',
-        'Testing and quality assurance'
+        'Client-server architecture',
+        'RESTful API communication',
+        'Token-based authentication',
+        'State management on frontend',
+        'Scalable backend services'
       ],
       
       structure: [
-        'Frontend application setup',
-        'Backend API development',
-        'Database design and integration',
-        'Authentication and authorization',
-        'Real-time features',
-        'Deployment configuration'
+        'Frontend: React/Vue with routing',
+        'Backend: Node.js/Express API',
+        'Database: MongoDB/PostgreSQL',
+        'Authentication middleware',
+        'API endpoints and services'
       ]
     };
   }
