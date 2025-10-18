@@ -219,44 +219,81 @@ export function PreviewPanel({
             </ScrollArea>
           </TabsContent>
 
-          <TabsContent value="code" className="h-full m-0 p-4">
-            <ScrollArea className="h-full scrollbar-thin">
-              {extractedCodeBlocks.length > 0 ? (
-                <div className="flex flex-col gap-4">
-                  {extractedCodeBlocks.map((block, index) => (
-                    <div
-                      key={index}
-                      className="bg-card border border-border rounded-lg overflow-hidden"
+          <TabsContent value="code" className="h-full m-0 p-0">
+            {currentOutput ? (
+              <div className="h-full relative bg-[#3e31a2] overflow-hidden">
+                {/* Commodore 64 style header */}
+                <div className="bg-[#3e31a2] border-b-2 border-[#7b71da] px-4 py-2 font-mono text-[#7b71da] text-sm">
+                  <div className="flex items-center justify-between">
+                    <span>**** POLYVIBE CODE STREAM V1 ****</span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => copyToClipboard(currentOutput)}
+                      className="h-6 text-[#7b71da] hover:text-white hover:bg-[#7b71da]/20"
                     >
-                      <div className="flex justify-between items-center px-4 py-2 bg-muted border-b border-border">
-                        <Badge variant="secondary" className="uppercase text-xs font-semibold">
-                          {block.language || 'text'}
-                        </Badge>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => copyToClipboard(block.content)}
-                          className="h-8"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </Button>
-                      </div>
-                      <pre className="p-4 font-mono text-sm leading-relaxed text-foreground overflow-x-auto">
-                        <code>{block.content}</code>
-                      </pre>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="h-full flex flex-col items-center justify-center gap-4 text-muted-foreground">
-                  <Code2 className="w-16 h-16 opacity-50" />
-                  <div className="text-center">
-                    <h4 className="text-lg font-medium text-foreground mb-1">No code blocks yet</h4>
-                    <p className="text-sm">Ask Qwen Code to generate code to see it here.</p>
+                      <Copy className="w-3 h-3 mr-1" />
+                      COPY
+                    </Button>
                   </div>
+                  <div className="text-xs mt-1">64K RAM SYSTEM  38911 BASIC BYTES FREE</div>
                 </div>
-              )}
-            </ScrollArea>
+                
+                {/* Code streaming area with C64 style */}
+                <ScrollArea className="h-[calc(100%-4rem)] p-4">
+                  <pre 
+                    className="font-mono text-sm leading-relaxed whitespace-pre-wrap break-words"
+                    style={{
+                      color: '#7b71da',
+                      textShadow: '0 0 5px rgba(123, 113, 218, 0.5)',
+                      fontFamily: '"Courier New", "C64 Pro Mono", monospace'
+                    }}
+                  >
+                    <span className="text-[#7b71da]">READY.</span>
+                    {'\n'}
+                    <span className="text-white animate-pulse">▌</span>
+                    {'\n\n'}
+                    {currentOutput}
+                    {'\n'}
+                    <span className="inline-block w-2 h-4 bg-[#7b71da] animate-pulse ml-1">█</span>
+                  </pre>
+                </ScrollArea>
+                
+                {/* Scanline effect */}
+                <div 
+                  className="absolute inset-0 pointer-events-none z-10"
+                  style={{
+                    background: 'repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.15) 0px, transparent 1px, transparent 2px, rgba(0, 0, 0, 0.15) 3px)',
+                    animation: 'scanline 8s linear infinite'
+                  }}
+                />
+                
+                {/* CRT glow effect */}
+                <div 
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    boxShadow: 'inset 0 0 100px rgba(123, 113, 218, 0.1)',
+                    background: 'radial-gradient(ellipse at center, transparent 0%, rgba(0, 0, 0, 0.3) 100%)'
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center gap-4 text-muted-foreground bg-[#3e31a2]/20">
+                <Code2 className="w-16 h-16 opacity-50 text-[#7b71da]" />
+                <div className="text-center">
+                  <h4 className="text-lg font-medium text-foreground mb-1">
+                    **** COMMODORE 64 BASIC V2 ****
+                  </h4>
+                  <p className="text-sm font-mono text-[#7b71da]">
+                    READY.<br />
+                    <span className="animate-pulse">█</span>
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-4">
+                    Waiting for code generation...
+                  </p>
+                </div>
+              </div>
+            )}
           </TabsContent>
         </div>
       </Tabs>
