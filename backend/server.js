@@ -499,7 +499,18 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
             const text = event.value;
             if (text) {
               console.log('📤 Sending text:', text.substring(0, 50));
-              ws.send(JSON.stringify({ type: 'chunk', text }));
+              
+              // Check if this is the completion message
+              if (text.includes('✅ Application completed successfully!')) {
+                // Send completion message to frontend
+                ws.send(JSON.stringify({
+                  type: 'completion',
+                  message: '✅ Application completed successfully! Your project is ready to use.'
+                }));
+              } else {
+                // Send text chunk to frontend (only if not completion message)
+                ws.send(JSON.stringify({ type: 'chunk', text }));
+              }
             }
           } else if (event.type === GeminiEventType.ToolCallRequest) {
             // Collect tool call requests

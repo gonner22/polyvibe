@@ -125,6 +125,13 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           setEnhancedPrompt(data)
           break
           
+        case 'completion':
+          console.log('✅ Application completed:', data.message)
+          setIsLoading(false)
+          // Add completion message to progress steps
+          setProgressSteps(prev => [...prev, data.message])
+          break
+          
         case 'tool-executing':
           if (data.toolName) {
             console.log('🔧 Tool executing:', data.toolName, data.args)

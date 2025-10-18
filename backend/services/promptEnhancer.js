@@ -56,7 +56,7 @@ export class PromptEnhancer {
   }
 
   /**
-   * Build enhanced prompt with template
+   * Build enhanced prompt with template (Base44 style)
    * @param {string} userPrompt 
    * @param {Object} template 
    * @returns {string} Enhanced prompt
@@ -77,7 +77,15 @@ export class PromptEnhancer {
 ## Structure:
 • ${structure}
 
-Let me build this for you:`;
+Let me build this for you:
+
+IMPORTANT: You must follow this exact format:
+1. Execute tools only (write_file, edit, search_replace, run_terminal_cmd)
+2. Do NOT generate any additional text or explanations
+3. Do NOT repeat the template structure
+4. When all tools are executed, respond ONLY with: "✅ Application completed successfully!"
+
+Create all files DIRECTLY in the current directory. Do NOT create subdirectories or nested folders.`;
   }
 
   /**

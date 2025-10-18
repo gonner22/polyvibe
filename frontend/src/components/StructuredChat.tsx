@@ -82,14 +82,19 @@ export function StructuredChat({
                 </div>
                 
                 <div className="space-y-3">
-                  {progressSteps.map((step, index) => (
-                    <div key={index} className="flex items-center gap-3">
-                      <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
-                        <CheckCircle2 className="w-4 h-4 text-white" />
+                  {progressSteps.map((step, index) => {
+                    const isCompletion = step.includes('✅ Application completed successfully!');
+                    return (
+                      <div key={index} className={`flex items-center gap-3 ${isCompletion ? 'p-4 bg-green-50 border border-green-200 rounded-lg' : ''}`}>
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${isCompletion ? 'bg-green-600' : 'bg-green-500'}`}>
+                          <CheckCircle2 className="w-4 h-4 text-white" />
+                        </div>
+                        <span className={`font-medium ${isCompletion ? 'text-green-800 font-semibold' : 'text-foreground'}`}>
+                          {step}
+                        </span>
                       </div>
-                      <span className="text-foreground font-medium">{step}</span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </Card>
             )}
