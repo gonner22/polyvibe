@@ -592,11 +592,14 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
                     const fileInfo = await projectService.addFile(fileName, content, relativePath);
                     console.log(`📄 Tracked file: ${fileInfo.path} (${fileInfo.size} bytes)`);
                     
-                    // Notify frontend about new file
+                    // Notify frontend about new file with small delay for visual effect
                     ws.send(JSON.stringify({
                       type: 'file-created',
                       file: fileInfo
                     }));
+                    
+                    // Small delay to allow frontend to render before next file
+                    await new Promise(resolve => setTimeout(resolve, 50));
                   } catch (error) {
                     console.warn(`Failed to track file: ${fileName}`, error.message);
                   }

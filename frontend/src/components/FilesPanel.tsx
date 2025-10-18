@@ -5,7 +5,7 @@
  * with file navigation and preview capabilities.
  */
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Folder, File, RefreshCw, Loader2 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -31,9 +31,17 @@ export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles 
   const [fetchedFiles, setFetchedFiles] = useState<FileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<FileInfo | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const filesEndRef = useRef<HTMLDivElement>(null)
   
   // Prioritize external files over fetched files
   const files = externalFiles.length > 0 ? externalFiles : fetchedFiles
+  
+  // Auto-scroll when new files are added
+  useEffect(() => {
+    if (files.length > 0) {
+      filesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
+  }, [files])
 
   /**
    * Fetch project files from backend
@@ -146,6 +154,8 @@ export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles 
                   </div>
                 </button>
               ))}
+              {/* Invisible div for auto-scroll */}
+              <div ref={filesEndRef} />
             </div>
           )}
         </ScrollArea>
