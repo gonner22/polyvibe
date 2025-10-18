@@ -275,9 +275,7 @@ npx shadcn@latest add dialog
 
 ## 📚 Documentation
 
-- [Migration Guide](frontend/MIGRATION.md) - Full migration details
-- [Version Analysis](frontend/VERSIONES_Y_MEJORES_PRACTICAS.md) - Dependency analysis
-- [Modernization Summary](MODERNIZATION_COMPLETE.md) - Complete overview
+**TBD** - Comprehensive documentation coming soon!
 
 ## 🏆 Quality & Best Practices
 
@@ -305,15 +303,14 @@ npx shadcn@latest add dialog
 
 ## 📄 License
 
+**Free and Open Source Software** - Licensed under MIT License.
+
 This project wraps [Qwen Code](https://github.com/QwenLM/qwen-code), adapted from [Google Gemini CLI](https://github.com/google-gemini/gemini-cli).
 
 ## 🙏 Acknowledgments
 
 - [Qwen Code](https://github.com/QwenLM/qwen-code) - Powerful AI assistant
 - [Google Gemini CLI](https://github.com/google-gemini/gemini-cli) - Project foundation
-- [shadcn/ui](https://ui.shadcn.com/) - Beautiful component library
-- [Tailwind CSS](https://tailwindcss.com/) - Utility-first CSS framework
-- [Vite](https://vitejs.dev/) - Next generation build tool
 
 ## 🌟 Star History
 
