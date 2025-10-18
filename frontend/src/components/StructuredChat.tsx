@@ -52,19 +52,32 @@ export function StructuredChat({
           </div>
         ) : (
           <>
-            {/* Show enhanced prompt in Base44 style - only the structured content */}
-            {enhancedPrompt && (
-              <Card className="p-6 border-primary/30 bg-gradient-to-br from-card to-primary/5 animate-slideIn">
-                <div className="flex items-center gap-3 mb-4 pb-3 border-b border-border/50">
-                  <div className="w-10 h-10 bg-gradient-primary rounded-lg flex items-center justify-center">
-                    <Target className="w-5 h-5 text-white" />
+            {/* Show user request first */}
+            {messages.filter(m => m.role === 'user').map((message, index) => (
+              <Card key={`user-${index}`} className="p-4 border-primary/30 bg-gradient-to-br from-card to-primary/5 animate-slideIn">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 bg-gradient-primary rounded-full flex items-center justify-center">
+                    <Target className="w-4 h-4 text-white" />
                   </div>
-                  <h3 className="text-lg font-semibold text-foreground">Project Plan</h3>
+                  <h4 className="font-semibold text-foreground">You</h4>
+                </div>
+                <p className="text-foreground leading-relaxed text-sm">{message.content}</p>
+              </Card>
+            ))}
+
+            {/* Show enhanced prompt in Base44 style - PolyVibe response */}
+            {enhancedPrompt && (
+              <Card className="p-6 border-secondary/30 bg-gradient-to-br from-card to-secondary/5 animate-slideIn">
+                <div className="flex items-center gap-3 mb-4 pb-3 border-b border-border/50">
+                  <div className="w-10 h-10 bg-gradient-secondary rounded-lg flex items-center justify-center">
+                    <CheckCircle2 className="w-5 h-5 text-white" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">PolyVibe</h3>
                   <Badge variant="secondary" className="ml-auto">{enhancedPrompt.type}</Badge>
                 </div>
                 
                 <div className="prose prose-sm max-w-none text-foreground">
-                  <div className="whitespace-pre-wrap font-mono text-sm leading-relaxed">
+                  <div className="whitespace-pre-wrap text-sm leading-relaxed">
                     {enhancedPrompt.enhanced}
                   </div>
                 </div>
@@ -82,37 +95,34 @@ export function StructuredChat({
                 </div>
                 
                 <div className="space-y-3">
-                  {progressSteps.map((step, index) => {
-                    const isCompletion = step.includes('✅ Application completed successfully!');
-                    return (
-                      <div key={index} className={`flex items-center gap-3 ${isCompletion ? 'p-4 bg-green-50 border border-green-200 rounded-lg' : ''}`}>
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${isCompletion ? 'bg-green-600' : 'bg-green-500'}`}>
+                  {progressSteps
+                    .filter(step => !step.includes('✅ Application completed successfully!'))
+                    .map((step, index) => (
+                      <div key={index} className="flex items-center gap-3">
+                        <div className="w-6 h-6 bg-green-500 rounded-full flex items-center justify-center flex-shrink-0">
                           <CheckCircle2 className="w-4 h-4 text-white" />
                         </div>
-                        <span className={`font-medium ${isCompletion ? 'text-green-800 font-semibold' : 'text-foreground'}`}>
-                          {step}
-                        </span>
+                        <span className="font-medium text-foreground">{step}</span>
                       </div>
-                    );
-                  })}
+                    ))}
                 </div>
               </Card>
             )}
 
-            {/* Show user messages - simplified */}
-            {messages.filter(m => m.role === 'user').map((message, index) => (
-              <Card key={`user-${index}`} className="p-4 border-primary/30 bg-gradient-to-br from-card to-primary/5 animate-slideIn">
-                <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 bg-gradient-primary rounded-full flex items-center justify-center">
-                    <Target className="w-4 h-4 text-white" />
+            {/* Show completion message separately at the end */}
+            {progressSteps.some(step => step.includes('✅ Application completed successfully!')) && (
+              <Card className="p-6 border-green-300 bg-gradient-to-br from-green-50 to-green-100 animate-slideIn">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-green-600 rounded-full flex items-center justify-center flex-shrink-0">
+                    <CheckCircle2 className="w-6 h-6 text-white" />
                   </div>
-                  <h4 className="font-semibold text-foreground">Your Request</h4>
+                  <div>
+                    <h3 className="text-lg font-bold text-green-900">Application completed successfully!</h3>
+                    <p className="text-sm text-green-700 mt-1">Your project is ready to use in the Preview panel.</p>
+                  </div>
                 </div>
-                <p className="text-foreground leading-relaxed text-sm">{message.content}</p>
               </Card>
-            ))}
-
-            {/* Hide assistant responses - no mostrar las respuestas largas */}
+            )}
 
             {isLoading && (
               <Card className="p-4 border-primary/30">
