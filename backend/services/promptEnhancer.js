@@ -48,35 +48,37 @@ export class PromptEnhancer {
    * Generate sections using Qwen AI
    * @param {string} userPrompt 
    * @param {string} promptType 
-   * @param {Object} qwenClient 
+   * @param {Object} qwenClient - GeminiClient instance
    * @returns {Promise<Object>} Generated sections
    */
   async generateSections(userPrompt, promptType, qwenClient) {
+    // Import GeminiEventType from qwen-code
+    const { GeminiEventType } = await import('@qwen-code/core');
+    
     const systemPrompt = getEnhancementSystemPrompt(userPrompt, promptType);
     
     console.log('🤖 Generating AI-powered sections for:', userPrompt.substring(0, 50));
     
-    // Create a simple chat completion request
-    const messages = [
-      {
-        role: 'system',
-        content: systemPrompt
-      },
-      {
-        role: 'user',
-        content: userPrompt
+    // Create message with system prompt embedded
+    const fullPrompt = `${systemPrompt}\n\nUser request: ${userPrompt}`;
+    
+    // Use sendMessageStream to get response
+    const stream = qwenClient.sendMessageStream(
+      [{ text: fullPrompt }],
+      new AbortController().signal,
+      `enhancement-${Date.now()}`
+    );
+    
+    let responseText = '';
+    
+    // Collect all text from stream
+    for await (const event of stream) {
+      if (event.type === GeminiEventType.Content) {
+        responseText += event.value;
       }
-    ];
+    }
     
-    // Use Qwen's chat method
-    const response = await qwenClient.chat({
-      messages,
-      temperature: 0.7,
-      maxTokens: 1000
-    });
-    
-    // Extract the JSON from the response
-    let responseText = response.text || response.content || '';
+    console.log('📝 AI response received, length:', responseText.length);
     
     // Try to find JSON in the response
     const jsonMatch = responseText.match(/\{[\s\S]*\}/);
@@ -91,7 +93,11 @@ export class PromptEnhancer {
       throw new Error('Invalid sections structure from AI');
     }
     
-    console.log('✅ AI sections generated successfully');
+    console.log('✅ AI sections generated successfully:', {
+      features: sections.keyFeatures.length,
+      approach: sections.designApproach.length,
+      structure: sections.structure.length
+    });
     
     return sections;
   }

@@ -428,19 +428,6 @@ wss.on('connection', async (ws, req) => {
           project: currentProject
         }));
         
-        // Wait for AI enhancement to complete, then send to frontend
-        const enhancedPrompt = await enhancementPromise;
-        
-        setTimeout(() => {
-          ws.send(JSON.stringify({ 
-            type: 'enhanced-prompt',
-            original: enhancedPrompt.original,
-            enhanced: enhancedPrompt.enhanced,
-            promptType: enhancedPrompt.promptType
-          }));
-          console.log('📤 AI-generated enhanced prompt sent to frontend');
-        }, 100);
-        
         // Initialize progress tracking
         const progressSteps = [];
         
@@ -495,6 +482,20 @@ wss.on('connection', async (ws, req) => {
         geminiClient = sessions.get(sessionId);
         qwenConfig = geminiClient.config;
       }
+      
+      // Wait for AI enhancement to complete
+      const enhancedPrompt = await enhancementPromise;
+      
+      // Send enhanced prompt to frontend
+      setTimeout(() => {
+        ws.send(JSON.stringify({ 
+          type: 'enhanced-prompt',
+          original: enhancedPrompt.original,
+          enhanced: enhancedPrompt.enhanced,
+          promptType: enhancedPrompt.promptType
+        }));
+        console.log('📤 AI-generated enhanced prompt sent to frontend');
+      }, 100);
       
       // Add directory constraint to the enhanced message
       const enhancedMessage = `${enhancedPrompt.enhanced}
