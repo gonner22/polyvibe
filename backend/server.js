@@ -396,13 +396,6 @@ wss.on('connection', async (ws, req) => {
       const enhancedPrompt = promptEnhancer.enhancePrompt(message);
       console.log('🎯 Enhanced prompt created:', enhancedPrompt);
       
-      // Send enhanced prompt to frontend immediately
-      ws.send(JSON.stringify({ 
-        type: 'enhanced-prompt', 
-        ...enhancedPrompt 
-      }));
-      console.log('📤 Enhanced prompt sent to frontend');
-      
       // Check if session already has a project, if not create one
       let currentProject = projectService.getCurrentProject();
       const needsNewProject = !currentProject || currentProject.sessionId !== sessionId;
@@ -410,6 +403,19 @@ wss.on('connection', async (ws, req) => {
       if (needsNewProject) {
         console.log('📁 Creating new project for session...');
         currentProject = await projectService.createProject(message, sessionId);
+        
+        // Send project info to frontend FIRST
+        ws.send(JSON.stringify({
+          type: 'project-created',
+          project: currentProject
+        }));
+        
+        // Then send enhanced prompt to frontend
+        ws.send(JSON.stringify({ 
+          type: 'enhanced-prompt', 
+          ...enhancedPrompt 
+        }));
+        console.log('📤 Enhanced prompt sent to frontend after project creation');
         
         // Initialize progress tracking
         const progressSteps = [];
@@ -455,16 +461,7 @@ wss.on('connection', async (ws, req) => {
         geminiClient = newClient;
         qwenConfig = newQwenConfig;
         
-        // Notify frontend about project creation
-        ws.send(JSON.stringify({
-          type: 'project-created',
-          project: {
-            id: currentProject.id,
-            name: currentProject.name,
-            path: currentProject.fullName
-          }
-        }));
-        
+        // Project already notified to frontend earlier
         console.log(`📁 Project directory: ${currentProject.fullName}`);
         console.log(`✅ Session reinitialized with project directory`);
         console.log(`📂 Workspace root: ${newQwenConfig.getWorkspaceContext().getDirectories()[0]}`);
