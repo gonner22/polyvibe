@@ -413,8 +413,10 @@ wss.on('connection', async (ws, req) => {
         // Then send enhanced prompt to frontend (with small delay to ensure frontend is ready)
         setTimeout(() => {
           ws.send(JSON.stringify({ 
-            type: 'enhanced-prompt', 
-            ...enhancedPrompt 
+            type: 'enhanced-prompt',
+            original: enhancedPrompt.original,
+            enhanced: enhancedPrompt.enhanced,
+            promptType: enhancedPrompt.type  // Renamed to avoid conflict with message type
           }));
           console.log('📤 Enhanced prompt sent to frontend after project creation');
         }, 100);

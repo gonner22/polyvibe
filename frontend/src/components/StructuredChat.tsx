@@ -83,9 +83,9 @@ export function StructuredChat({
                     <div className="w-10 h-10 bg-gradient-secondary rounded-lg flex items-center justify-center">
                       <CheckCircle2 className="w-5 h-5 text-white" />
                     </div>
-                    <h3 className="text-lg font-semibold text-foreground">PolyVibe</h3>
-                    <Badge variant="secondary" className="ml-auto">{enhancedPrompt.type}</Badge>
-                  </div>
+                  <h3 className="text-lg font-semibold text-foreground">PolyVibe</h3>
+                  <Badge variant="secondary" className="ml-auto">{enhancedPrompt.promptType || 'web'}</Badge>
+                </div>
                   
                   <div className="space-y-4 text-foreground">
                     {/* Key Features Section */}
