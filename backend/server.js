@@ -394,6 +394,14 @@ wss.on('connection', async (ws, req) => {
       
       // Enhance the user prompt with structured format first
       const enhancedPrompt = promptEnhancer.enhancePrompt(message);
+      console.log('🎯 Enhanced prompt created:', enhancedPrompt);
+      
+      // Send enhanced prompt to frontend immediately
+      ws.send(JSON.stringify({ 
+        type: 'enhanced-prompt', 
+        ...enhancedPrompt 
+      }));
+      console.log('📤 Enhanced prompt sent to frontend');
       
       // Check if session already has a project, if not create one
       let currentProject = projectService.getCurrentProject();
@@ -402,12 +410,6 @@ wss.on('connection', async (ws, req) => {
       if (needsNewProject) {
         console.log('📁 Creating new project for session...');
         currentProject = await projectService.createProject(message, sessionId);
-        
-        // Send enhanced prompt to frontend
-        ws.send(JSON.stringify({ 
-          type: 'enhanced-prompt', 
-          ...enhancedPrompt 
-        }));
         
         // Initialize progress tracking
         const progressSteps = [];
