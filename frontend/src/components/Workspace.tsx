@@ -52,7 +52,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
     }
 
     setMessages((prev) => [...prev, userMessage, assistantPlaceholder])
-    socket.send(message)
+    socket.send(JSON.stringify({ type: 'message', message }))
     setIsLoading(true)
     currentResponse.current = ''
     setCurrentOutput('')
