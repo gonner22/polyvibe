@@ -222,3 +222,4 @@ export function validateConfig() {
 }
 
 export default TOOLS_CONFIG;
+

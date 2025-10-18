@@ -286,3 +286,4 @@ function StructuredChat({ messages, onSendMessage, isLoading, isConnected }) {
 }
 
 export default StructuredChat;
+

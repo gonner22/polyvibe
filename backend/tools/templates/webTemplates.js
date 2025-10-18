@@ -341,3 +341,4 @@ export class WebTemplates {
 }
 
 export default WebTemplates;
+

@@ -157,3 +157,4 @@ function FilesPanel({ project, onFileSelect }) {
 }
 
 export default FilesPanel;
+
