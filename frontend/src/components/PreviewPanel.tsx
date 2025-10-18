@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Eye, FileText, Code2, Copy, ExternalLink, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -34,6 +34,7 @@ export function PreviewPanel({
   const [projectFiles, setProjectFiles] = useState<FileInfo[]>([])
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  const codeEndRef = useRef<HTMLDivElement>(null)
 
   /**
    * Fetch project files and build preview URL
@@ -73,6 +74,15 @@ export function PreviewPanel({
     const interval = setInterval(fetchProjectFiles, PREVIEW_REFRESH_INTERVAL)
     return () => clearInterval(interval)
   }, [])
+
+  /**
+   * Auto-scroll to bottom when filesCode updates
+   */
+  useEffect(() => {
+    if (filesCode && activeTab === 'code') {
+      codeEndRef.current?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }, [filesCode, activeTab])
 
   /**
    * Update preview when selectedFile changes
@@ -264,6 +274,7 @@ export function PreviewPanel({
                     <span className="text-[#a5f7f7]">READY.</span>
                     {'\n'}
                     <span className="inline-block w-2 h-4 bg-[#7b71da] animate-pulse ml-1">█</span>
+                    <div ref={codeEndRef} />
                   </pre>
                 </ScrollArea>
                 
