@@ -18,6 +18,7 @@ import type { Project, FileInfo } from '@/types'
 interface FilesPanelProps {
   project: Project | null
   onFileSelect?: (file: FileInfo) => void
+  projectFiles?: FileInfo[]
 }
 
 /**
@@ -25,7 +26,7 @@ interface FilesPanelProps {
  * 
  * Shows all files created by the AI in an organized tree view
  */
-export function FilesPanel({ project, onFileSelect }: FilesPanelProps) {
+export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles = [] }: FilesPanelProps) {
   const [files, setFiles] = useState<FileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<FileInfo | null>(null)
   const [isLoading, setIsLoading] = useState(false)
@@ -50,7 +51,17 @@ export function FilesPanel({ project, onFileSelect }: FilesPanelProps) {
   }
 
   /**
-   * Fetch files when project changes
+   * Update files from parent component in real-time
+   */
+  useEffect(() => {
+    if (externalFiles.length > 0) {
+      console.log('📂 Updating files in FilesPanel:', externalFiles.length)
+      setFiles(externalFiles)
+    }
+  }, [externalFiles])
+
+  /**
+   * Fetch files when project changes (fallback)
    */
   useEffect(() => {
     fetchFiles()

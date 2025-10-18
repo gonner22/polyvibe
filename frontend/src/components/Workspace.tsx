@@ -29,6 +29,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
   const [filesCode, setFilesCode] = useState('')
   const [enhancedPrompt, setEnhancedPrompt] = useState<any>(null)
   const [progressSteps, setProgressSteps] = useState<string[]>([])
+  const [projectFiles, setProjectFiles] = useState<FileInfo[]>([])
   const currentResponse = useRef('')
 
   /**
@@ -113,11 +114,26 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           if (data.project) {
             console.log('📁 Project created:', data.project)
             setCurrentProject(data.project)
+            // Clear files from previous project
+            setProjectFiles([])
           }
           break
 
         case 'file-created':
           console.log('📄 File created:', data.file)
+          // Add file to project files in real-time
+          if (data.file) {
+            setProjectFiles((prev) => {
+              // Check if file already exists, if so update it, otherwise add it
+              const existingIndex = prev.findIndex(f => f.path === data.file.path)
+              if (existingIndex >= 0) {
+                const updated = [...prev]
+                updated[existingIndex] = data.file
+                return updated
+              }
+              return [...prev, data.file]
+            })
+          }
           break
 
         case 'enhanced-prompt':
@@ -294,7 +310,11 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
 
           {/* Files Panel */}
           <div className="overflow-hidden">
-            <FilesPanel project={currentProject} onFileSelect={handleFileSelect} />
+            <FilesPanel 
+              project={currentProject} 
+              onFileSelect={handleFileSelect}
+              projectFiles={projectFiles}
+            />
           </div>
 
           {/* Preview Panel */}
@@ -305,6 +325,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
               codeBlocks={[]}
               selectedFile={selectedFile}
               project={currentProject}
+              projectFiles={projectFiles}
             />
           </div>
         </motion.div>

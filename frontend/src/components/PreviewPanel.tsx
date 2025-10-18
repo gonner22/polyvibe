@@ -16,6 +16,7 @@ interface PreviewPanelProps {
   onExport?: (content: string, format: string) => void
   selectedFile?: FileInfo | null
   project?: Project | null
+  projectFiles?: FileInfo[]
 }
 
 /**
@@ -29,6 +30,7 @@ export function PreviewPanel({
   onExport,
   selectedFile,
   project,
+  projectFiles: externalProjectFiles = [],
 }: PreviewPanelProps) {
   const [activeTab, setActiveTab] = useState('preview')
   const [projectFiles, setProjectFiles] = useState<FileInfo[]>([])
@@ -67,7 +69,24 @@ export function PreviewPanel({
   }
 
   /**
-   * Poll for file updates
+   * Update files from parent component in real-time
+   */
+  useEffect(() => {
+    if (externalProjectFiles.length > 0) {
+      console.log('📦 Updating files from parent:', externalProjectFiles.length)
+      setProjectFiles(externalProjectFiles)
+      
+      // Update preview URL if we have an index.html
+      const indexHtml = externalProjectFiles.find(f => f.name === 'index.html')
+      if (indexHtml && project) {
+        const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/index.html`
+        setPreviewUrl(newPreviewUrl)
+      }
+    }
+  }, [externalProjectFiles, project])
+
+  /**
+   * Poll for file updates (fallback)
    */
   useEffect(() => {
     fetchProjectFiles()
