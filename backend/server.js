@@ -30,21 +30,30 @@ const promptEnhancer = new PromptEnhancer();
 function getProgressStep(toolName, args) {
   const fileName = args?.file_path?.split('/').pop() || '';
   const fileType = fileName.split('.').pop()?.toUpperCase() || '';
+  const baseName = fileName.replace(/\.[^/.]+$/, ''); // Remove extension
   
   const stepMap = {
     'write_file': (() => {
       switch(fileType) {
-        case 'HTML': return `Create ${fileName} with semantic structure`;
-        case 'CSS': return `Style ${fileName} with responsive design`;
-        case 'JS': return `Add ${fileName} with interactive logic`;
-        case 'JSON': return `Configure ${fileName} settings`;
+        case 'HTML': 
+          if (fileName === 'index.html') return 'Build main HTML structure';
+          return `Create ${baseName} page`;
+        case 'CSS': 
+          if (fileName === 'styles.css' || fileName === 'style.css') return 'Design visual styling and layout';
+          return `Style ${baseName} component`;
+        case 'JS': 
+          if (fileName === 'script.js' || fileName === 'main.js') return 'Implement core functionality';
+          return `Add ${baseName} logic`;
+        case 'JSON': return `Configure ${baseName} settings`;
+        case 'MD': return `Document ${baseName}`;
+        case 'TXT': return `Add ${baseName} content`;
         default: return `Create ${fileName}`;
       }
     })(),
-    'search_replace': `Update ${fileName}`,
+    'search_replace': `Refine ${fileName}`,
     'edit': `Enhance ${fileName}`,
-    'create_directory': `Create ${args?.path || 'directory'}`,
-    'run_terminal_cmd': 'Test and run application',
+    'create_directory': `Organize ${args?.path || 'project'} structure`,
+    'run_terminal_cmd': 'Verify and test application',
     'todo_write': null // Don't show planning steps
   };
   
