@@ -66,23 +66,57 @@ export function StructuredChat({
             ))}
 
             {/* Show enhanced prompt in Base44 style - PolyVibe response */}
-            {enhancedPrompt && (
-              <Card className="p-6 border-secondary/30 bg-gradient-to-br from-card to-secondary/5 animate-slideIn">
-                <div className="flex items-center gap-3 mb-4 pb-3 border-b border-border/50">
-                  <div className="w-10 h-10 bg-gradient-secondary rounded-lg flex items-center justify-center">
-                    <CheckCircle2 className="w-5 h-5 text-white" />
+            {enhancedPrompt && (() => {
+              // Parse the enhanced prompt to extract sections
+              const enhanced = enhancedPrompt.enhanced;
+              const keyFeaturesMatch = enhanced.match(/## Key Features:\n([\s\S]*?)(?=\n## |$)/);
+              const designApproachMatch = enhanced.match(/## Design Approach:\n([\s\S]*?)(?=\n## |$)/);
+              const structureMatch = enhanced.match(/## Structure:\n([\s\S]*?)(?=\nLet me|$)/);
+              
+              return (
+                <Card className="p-6 border-secondary/30 bg-gradient-to-br from-card to-secondary/5 animate-slideIn">
+                  <div className="flex items-center gap-3 mb-4 pb-3 border-b border-border/50">
+                    <div className="w-10 h-10 bg-gradient-secondary rounded-lg flex items-center justify-center">
+                      <CheckCircle2 className="w-5 h-5 text-white" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-foreground">PolyVibe</h3>
+                    <Badge variant="secondary" className="ml-auto">{enhancedPrompt.type}</Badge>
                   </div>
-                  <h3 className="text-lg font-semibold text-foreground">PolyVibe</h3>
-                  <Badge variant="secondary" className="ml-auto">{enhancedPrompt.type}</Badge>
-                </div>
-                
-                <div className="prose prose-sm max-w-none text-foreground">
-                  <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                    {enhancedPrompt.enhanced}
+                  
+                  <div className="space-y-4 text-foreground">
+                    {/* Key Features Section */}
+                    {keyFeaturesMatch && (
+                      <div>
+                        <h4 className="text-base font-semibold mb-2 text-primary">Key Features:</h4>
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap pl-2">
+                          {keyFeaturesMatch[1].trim()}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Design Approach Section */}
+                    {designApproachMatch && (
+                      <div>
+                        <h4 className="text-base font-semibold mb-2 text-primary">Design Approach:</h4>
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap pl-2">
+                          {designApproachMatch[1].trim()}
+                        </div>
+                      </div>
+                    )}
+                    
+                    {/* Structure Section */}
+                    {structureMatch && (
+                      <div>
+                        <h4 className="text-base font-semibold mb-2 text-primary">Structure:</h4>
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap pl-2">
+                          {structureMatch[1].trim()}
+                        </div>
+                      </div>
+                    )}
                   </div>
-                </div>
-              </Card>
-            )}
+                </Card>
+              );
+            })()}
 
             {/* Show progress steps in Base44 bullet style */}
             {progressSteps.length > 0 && (
