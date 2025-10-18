@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
+import { flushSync } from 'react-dom'
 import { motion } from 'framer-motion'
 import Header from './Header'
 import { ChatPanel } from './ChatPanel'
@@ -123,15 +124,18 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           console.log('📄 File created:', data.file)
           // Add file to project files in real-time
           if (data.file) {
-            setProjectFiles((prev) => {
-              // Check if file already exists, if so update it, otherwise add it
-              const existingIndex = prev.findIndex(f => f.path === data.file.path)
-              if (existingIndex >= 0) {
-                const updated = [...prev]
-                updated[existingIndex] = data.file
-                return updated
-              }
-              return [...prev, data.file]
+            // Use flushSync to force immediate update
+            flushSync(() => {
+              setProjectFiles((prev) => {
+                // Check if file already exists, if so update it, otherwise add it
+                const existingIndex = prev.findIndex(f => f.path === data.file.path)
+                if (existingIndex >= 0) {
+                  const updated = [...prev]
+                  updated[existingIndex] = data.file
+                  return updated
+                }
+                return [...prev, data.file]
+              })
             })
           }
           break
@@ -180,9 +184,12 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
               console.log('📝 Capturing file:', fileName, 'Length:', content.length)
               
               if (content) {
-                setFilesCode(prev => {
-                  const separator = prev ? '\n\n' + '='.repeat(60) + '\n\n' : ''
-                  return prev + separator + `// FILE: ${fileName}\n\n${content}`
+                // Use flushSync for immediate update
+                flushSync(() => {
+                  setFilesCode(prev => {
+                    const separator = prev ? '\n\n' + '='.repeat(60) + '\n\n' : ''
+                    return prev + separator + `// FILE: ${fileName}\n\n${content}`
+                  })
                 })
               }
             }

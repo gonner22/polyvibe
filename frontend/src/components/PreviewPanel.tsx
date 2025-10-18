@@ -79,7 +79,10 @@ export function PreviewPanel({
       // Update preview URL if we have an index.html
       const indexHtml = externalProjectFiles.find(f => f.name === 'index.html')
       if (indexHtml && project) {
-        const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/index.html`
+        // Add timestamp to force iframe reload
+        const timestamp = Date.now()
+        const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/index.html?t=${timestamp}`
+        console.log('🔄 Updating preview URL:', newPreviewUrl)
         setPreviewUrl(newPreviewUrl)
       }
     }
