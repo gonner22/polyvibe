@@ -142,6 +142,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           }
           break
 
+        case 'done':
         case 'complete':
           console.log('✅ Response completed')
           setIsLoading(false)

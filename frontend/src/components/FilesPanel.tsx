@@ -109,14 +109,14 @@ export function FilesPanel({ project, onFileSelect }: FilesPanelProps) {
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {files.map((file, index) => (
+              {files.map((file) => (
                 <button
-                  key={index}
+                  key={`${file.name}-${file.createdAt}`}
                   className={cn(
                     "flex items-center gap-3 p-3 rounded-lg border transition-all",
                     "hover:bg-background hover:border-primary hover:translate-x-1",
                     "bg-muted border-transparent",
-                    selectedFile === file && "bg-background border-secondary shadow-md shadow-secondary/20"
+                    selectedFile?.name === file.name && "bg-background border-secondary shadow-md shadow-secondary/20"
                   )}
                   onClick={() => handleFileClick(file)}
                 >
