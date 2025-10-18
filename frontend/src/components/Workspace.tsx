@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import Header from './Header'
-import ChatPanel from './ChatPanel'
+import { ChatPanel } from './ChatPanel'
 import PreviewPanel from './PreviewPanel'
 import FilesPanel from './FilesPanel'
 import { WS_URL } from '@/lib/constants'
-import type { Message, Project, FileInfo, ToolExecution, ConnectionStatus, WebSocketMessage } from '@/types'
+import type { Message, Project, FileInfo, ToolExecution, ConnectionStatus } from '@/types'
 
 interface WorkspaceProps {
   onBackToLanding: () => void
@@ -27,6 +27,8 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
   const [selectedFile, setSelectedFile] = useState<FileInfo | null>(null)
   const [toolExecutions, setToolExecutions] = useState<ToolExecution[]>([])
   const [filesCode, setFilesCode] = useState('')
+  const [enhancedPrompt, setEnhancedPrompt] = useState<any>(null)
+  const [progressSteps, setProgressSteps] = useState<string[]>([])
   const currentResponse = useRef('')
 
   /**
@@ -118,9 +120,26 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           console.log('📄 File created:', data.file)
           break
 
+        case 'enhanced-prompt':
+          console.log('📋 Received enhanced prompt:', data)
+          setEnhancedPrompt(data)
+          break
+          
         case 'tool-executing':
           if (data.toolName) {
             console.log('🔧 Tool executing:', data.toolName, data.args)
+            
+            // Add progress step if available (avoid duplicates)
+            if (data.progressStep) {
+              setProgressSteps(prev => {
+                // Only add if not already present
+                if (!prev.includes(data.progressStep)) {
+                  return [...prev, data.progressStep]
+                }
+                return prev
+              })
+            }
+            
             const execution: ToolExecution = {
               id: `tool-${Date.now()}`,
               name: data.toolName,
@@ -225,6 +244,8 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
     setCurrentOutput('')
     setToolExecutions([])
     setFilesCode('')
+    setEnhancedPrompt(null)
+    setProgressSteps([])
     currentResponse.current = ''
   }
 
@@ -259,6 +280,8 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
               isLoading={isLoading}
               isConnected={status === 'connected'}
               onClearChat={handleClearChat}
+              enhancedPrompt={enhancedPrompt}
+              progressSteps={progressSteps}
             />
           </div>
 

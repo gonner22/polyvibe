@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import LandingPage from './components/LandingPage'
-import Workspace from './components/Workspace'
+import { Workspace } from './components/Workspace'
 import type { Session } from './types'
 
 /**

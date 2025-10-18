@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { cn } from '@/lib/utils'
+import { StructuredChat } from './StructuredChat'
 import type { Message } from '@/types'
 
 interface ChatPanelProps {
@@ -13,6 +14,8 @@ interface ChatPanelProps {
   isLoading: boolean
   isConnected: boolean
   onClearChat: () => void
+  enhancedPrompt?: any
+  progressSteps?: string[]
 }
 
 /**
@@ -25,6 +28,8 @@ export function ChatPanel({
   isLoading,
   isConnected,
   onClearChat,
+  enhancedPrompt,
+  progressSteps = [],
 }: ChatPanelProps) {
   const [input, setInput] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
@@ -87,48 +92,12 @@ export function ChatPanel({
 
       <CardContent className="flex-1 overflow-hidden p-0">
         <ScrollArea className="h-full p-4 scrollbar-thin">
-          {messages.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center gap-4 text-muted-foreground text-center px-4">
-              <MessageSquare className="w-16 h-16 opacity-50" />
-              <div>
-                <h4 className="text-lg font-medium text-foreground mb-1">Ready to code!</h4>
-                <p className="text-sm max-w-xs">
-                  Start a conversation with Qwen Code to get help with your coding tasks.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              {messages.map((message, index) => (
-                <div
-                  key={index}
-                  className={cn(
-                    'flex',
-                    message.role === 'user' ? 'justify-end' : 'justify-start'
-                  )}
-                >
-                  <div
-                    className={cn(
-                      'max-w-[75%] rounded-2xl px-4 py-3 shadow-md transition-all animate-slideIn',
-                      message.role === 'user'
-                        ? 'bg-gradient-primary text-white rounded-br-sm'
-                        : 'bg-card text-foreground border border-border rounded-bl-sm'
-                    )}
-                  >
-                    <div className="whitespace-pre-wrap break-words leading-relaxed text-sm">
-                      {message.content || (message.role === 'assistant' ? (
-                        <span className="flex items-center gap-2 text-muted-foreground">
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          Thinking...
-                        </span>
-                      ) : '')}
-                    </div>
-                  </div>
-                </div>
-              ))}
-              <div ref={messagesEndRef} />
-            </div>
-          )}
+          <StructuredChat
+            messages={messages}
+            isLoading={isLoading}
+            enhancedPrompt={enhancedPrompt}
+            progressSteps={progressSteps}
+          />
         </ScrollArea>
       </CardContent>
 

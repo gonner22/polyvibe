@@ -15,12 +15,41 @@ import {
 } from '@qwen-code/qwen-code-core';
 import { toolService } from './services/toolService.js';
 import { projectService } from './services/projectService.js';
+import { PromptEnhancer } from './services/promptEnhancer.js';
 
 config();
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ server });
+
+// Initialize prompt enhancer globally
+const promptEnhancer = new PromptEnhancer();
+
+// Map tool executions to user-friendly progress steps
+function getProgressStep(toolName, args) {
+  const fileName = args?.file_path?.split('/').pop() || '';
+  const fileType = fileName.split('.').pop()?.toUpperCase() || '';
+  
+  const stepMap = {
+    'write_file': (() => {
+      switch(fileType) {
+        case 'HTML': return `Create ${fileName} with semantic structure`;
+        case 'CSS': return `Style ${fileName} with responsive design`;
+        case 'JS': return `Add ${fileName} with interactive logic`;
+        case 'JSON': return `Configure ${fileName} settings`;
+        default: return `Create ${fileName}`;
+      }
+    })(),
+    'search_replace': `Update ${fileName}`,
+    'edit': `Enhance ${fileName}`,
+    'create_directory': `Create ${args?.path || 'directory'}`,
+    'run_terminal_cmd': 'Test and run application',
+    'todo_write': null // Don't show planning steps
+  };
+  
+  return stepMap[toolName] || null; // Return null to skip certain tools
+}
 
 app.use(cors());
 app.use(express.json());
@@ -363,6 +392,9 @@ wss.on('connection', async (ws, req) => {
       let geminiClient = sessions.get(sessionId);
       let qwenConfig = geminiClient.config;
       
+      // Enhance the user prompt with structured format first
+      const enhancedPrompt = promptEnhancer.enhancePrompt(message);
+      
       // Check if session already has a project, if not create one
       let currentProject = projectService.getCurrentProject();
       const needsNewProject = !currentProject || currentProject.sessionId !== sessionId;
@@ -370,6 +402,15 @@ wss.on('connection', async (ws, req) => {
       if (needsNewProject) {
         console.log('📁 Creating new project for session...');
         currentProject = await projectService.createProject(message, sessionId);
+        
+        // Send enhanced prompt to frontend
+        ws.send(JSON.stringify({ 
+          type: 'enhanced-prompt', 
+          data: enhancedPrompt 
+        }));
+        
+        // Initialize progress tracking
+        const progressSteps = [];
         
         // Reinitialize Qwen session with new project directory
         console.log('🔄 Reinitializing Qwen session with project directory...');
@@ -432,8 +473,8 @@ wss.on('connection', async (ws, req) => {
         qwenConfig = geminiClient.config;
       }
       
-      // Implement the tool execution loop (similar to nonInteractiveCli.ts)
-      const enhancedMessage = `${message}
+      // Add directory constraint to the enhanced message
+      const enhancedMessage = `${enhancedPrompt.enhanced}
 
 IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create subdirectories or nested folders. All project files (HTML, CSS, JS, etc.) should be in the root of the project directory.`;
 
@@ -465,11 +506,15 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
             toolCallRequests.push(event.value);
             console.log(`🔧 Tool call requested: ${event.value.name}`);
             
+            // Get progress step for this tool execution
+            const progressStep = getProgressStep(event.value.name, event.value.args);
+            
             // Notify frontend
             ws.send(JSON.stringify({
               type: 'tool-executing',
               toolName: event.value.name,
-              args: event.value.args
+              args: event.value.args,
+              progressStep: progressStep
             }));
           }
         }
@@ -519,10 +564,14 @@ IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create sub
                   }
                 }
                 
+                // Get progress step for completion
+                const completedStep = getProgressStep(requestInfo.name, requestInfo.args);
+                
                 ws.send(JSON.stringify({
                   type: 'tool-completed',
                   toolName: requestInfo.name,
-                  result: toolResponse.resultDisplay
+                  result: toolResponse.resultDisplay,
+                  progressStep: completedStep
                 }));
               }
               
