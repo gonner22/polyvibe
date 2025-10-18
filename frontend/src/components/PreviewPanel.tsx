@@ -33,10 +33,13 @@ export function PreviewPanel({
   projectFiles: externalProjectFiles = [],
 }: PreviewPanelProps) {
   const [activeTab, setActiveTab] = useState('preview')
-  const [projectFiles, setProjectFiles] = useState<FileInfo[]>([])
+  const [fetchedProjectFiles, setFetchedProjectFiles] = useState<FileInfo[]>([])
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const codeEndRef = useRef<HTMLDivElement>(null)
+  
+  // Prioritize external files over fetched files
+  const projectFiles = externalProjectFiles.length > 0 ? externalProjectFiles : fetchedProjectFiles
 
   /**
    * Fetch project files and build preview URL
@@ -48,7 +51,7 @@ export function PreviewPanel({
       const data = await response.json()
 
       if (data.files && data.files.length > 0) {
-        setProjectFiles(data.files)
+        setFetchedProjectFiles(data.files)
 
         // Find HTML file for preview
         const htmlFile = data.files.find(
@@ -69,12 +72,11 @@ export function PreviewPanel({
   }
 
   /**
-   * Update files from parent component in real-time
+   * Update preview URL when external files change
    */
   useEffect(() => {
     if (externalProjectFiles.length > 0) {
-      console.log('📦 Updating files from parent:', externalProjectFiles.length)
-      setProjectFiles(externalProjectFiles)
+      console.log('📦 Files updated from WebSocket:', externalProjectFiles.length)
       
       // Update preview URL if we have an index.html
       const indexHtml = externalProjectFiles.find(f => f.name === 'index.html')

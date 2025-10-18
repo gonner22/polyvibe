@@ -132,9 +132,12 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
                 if (existingIndex >= 0) {
                   const updated = [...prev]
                   updated[existingIndex] = data.file
+                  console.log('📝 File updated in array:', data.file.name, 'Total files:', updated.length)
                   return updated
                 }
-                return [...prev, data.file]
+                const newFiles = [...prev, data.file]
+                console.log('➕ File added to array:', data.file.name, 'Total files:', newFiles.length)
+                return newFiles
               })
             })
           }

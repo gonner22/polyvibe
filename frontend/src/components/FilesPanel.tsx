@@ -27,9 +27,13 @@ interface FilesPanelProps {
  * Shows all files created by the AI in an organized tree view
  */
 export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles = [] }: FilesPanelProps) {
-  const [files, setFiles] = useState<FileInfo[]>([])
+  // Use external files directly if available, otherwise use fetched files
+  const [fetchedFiles, setFetchedFiles] = useState<FileInfo[]>([])
   const [selectedFile, setSelectedFile] = useState<FileInfo | null>(null)
   const [isLoading, setIsLoading] = useState(false)
+  
+  // Prioritize external files over fetched files
+  const files = externalFiles.length > 0 ? externalFiles : fetchedFiles
 
   /**
    * Fetch project files from backend
@@ -42,7 +46,7 @@ export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles 
       const response = await fetch(`${API_BASE_URL}/api/project/files`)
       const data = await response.json()
       
-      setFiles(data.files || [])
+      setFetchedFiles(data.files || [])
     } catch (error) {
       console.error('Failed to fetch project files:', error)
     } finally {
@@ -51,17 +55,7 @@ export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles 
   }
 
   /**
-   * Update files from parent component in real-time
-   */
-  useEffect(() => {
-    if (externalFiles.length > 0) {
-      console.log('📂 Updating files in FilesPanel:', externalFiles.length)
-      setFiles(externalFiles)
-    }
-  }, [externalFiles])
-
-  /**
-   * Fetch files when project changes (fallback)
+   * Fetch files when project changes (fallback when no external files)
    */
   useEffect(() => {
     fetchFiles()
