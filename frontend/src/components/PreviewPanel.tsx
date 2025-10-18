@@ -11,6 +11,7 @@ import type { FileInfo, Project } from '@/types'
 
 interface PreviewPanelProps {
   currentOutput?: string
+  filesCode?: string
   codeBlocks?: Array<{ language?: string; content: string; type: string }>
   onExport?: (content: string, format: string) => void
   selectedFile?: FileInfo | null
@@ -23,6 +24,7 @@ interface PreviewPanelProps {
  */
 export function PreviewPanel({
   currentOutput,
+  filesCode = '',
   codeBlocks = [],
   onExport,
   selectedFile,
@@ -220,20 +222,20 @@ export function PreviewPanel({
           </TabsContent>
 
           <TabsContent value="code" className="h-full m-0 p-0">
-            {currentOutput ? (
+            {filesCode ? (
               <div className="h-full relative bg-[#3e31a2] overflow-hidden">
                 {/* Commodore 64 style header */}
                 <div className="bg-[#3e31a2] border-b-2 border-[#7b71da] px-4 py-2 font-mono text-[#7b71da] text-sm">
                   <div className="flex items-center justify-between">
-                    <span>**** POLYVIBE CODE STREAM V1 ****</span>
+                    <span>**** POLYVIBE CODE GENERATOR V1 ****</span>
                     <Button
                       variant="ghost"
                       size="sm"
-                      onClick={() => copyToClipboard(currentOutput)}
+                      onClick={() => copyToClipboard(filesCode)}
                       className="h-6 text-[#7b71da] hover:text-white hover:bg-[#7b71da]/20"
                     >
                       <Copy className="w-3 h-3 mr-1" />
-                      COPY
+                      COPY ALL
                     </Button>
                   </div>
                   <div className="text-xs mt-1">64K RAM SYSTEM  38911 BASIC BYTES FREE</div>
@@ -251,9 +253,15 @@ export function PreviewPanel({
                   >
                     <span className="text-[#7b71da]">READY.</span>
                     {'\n'}
-                    <span className="text-white animate-pulse">▌</span>
+                    <span className="text-[#a5f7f7]">LOAD "*",8,1</span>
+                    {'\n'}
+                    <span className="text-[#7b71da]">SEARCHING FOR FILES...</span>
+                    {'\n'}
+                    <span className="text-[#7b71da]">LOADING...</span>
                     {'\n\n'}
-                    {currentOutput}
+                    {filesCode}
+                    {'\n\n'}
+                    <span className="text-[#a5f7f7]">READY.</span>
                     {'\n'}
                     <span className="inline-block w-2 h-4 bg-[#7b71da] animate-pulse ml-1">█</span>
                   </pre>
@@ -280,15 +288,18 @@ export function PreviewPanel({
             ) : (
               <div className="h-full flex flex-col items-center justify-center gap-4 text-muted-foreground bg-[#3e31a2]/20">
                 <Code2 className="w-16 h-16 opacity-50 text-[#7b71da]" />
-                <div className="text-center">
-                  <h4 className="text-lg font-medium text-foreground mb-1">
+                <div className="text-center font-mono">
+                  <h4 className="text-lg font-medium text-[#7b71da] mb-2">
                     **** COMMODORE 64 BASIC V2 ****
                   </h4>
-                  <p className="text-sm font-mono text-[#7b71da]">
+                  <p className="text-sm text-[#7b71da] mb-1">
+                    64K RAM SYSTEM  38911 BASIC BYTES FREE
+                  </p>
+                  <p className="text-sm text-[#7b71da]">
                     READY.<br />
                     <span className="animate-pulse">█</span>
                   </p>
-                  <p className="text-xs text-muted-foreground mt-4">
+                  <p className="text-xs text-muted-foreground mt-6">
                     Waiting for code generation...
                   </p>
                 </div>

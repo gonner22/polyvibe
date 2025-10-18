@@ -26,6 +26,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
   const [currentProject, setCurrentProject] = useState<Project | null>(null)
   const [selectedFile, setSelectedFile] = useState<FileInfo | null>(null)
   const [toolExecutions, setToolExecutions] = useState<ToolExecution[]>([])
+  const [filesCode, setFilesCode] = useState('')
   const currentResponse = useRef('')
 
   /**
@@ -128,6 +129,19 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
               timestamp: new Date().toISOString(),
             }
             setToolExecutions((prev) => [...prev, execution])
+            
+            // Capture file content from write_file or edit tools
+            if ((data.toolName === 'write_file' || data.toolName === 'edit') && data.args) {
+              const fileName = data.args.file_path?.split('/').pop() || data.args.target_file?.split('/').pop() || 'file'
+              const content = data.args.contents || data.args.new_string || ''
+              
+              if (content) {
+                setFilesCode(prev => {
+                  const separator = prev ? '\n\n' + '='.repeat(60) + '\n\n' : ''
+                  return prev + separator + `// FILE: ${fileName}\n\n${content}`
+                })
+              }
+            }
           }
           break
 
@@ -194,6 +208,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
     setMessages([])
     setCurrentOutput('')
     setToolExecutions([])
+    setFilesCode('')
     currentResponse.current = ''
   }
 
@@ -240,6 +255,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           <div className="overflow-hidden">
             <PreviewPanel
               currentOutput={currentOutput}
+              filesCode={filesCode}
               codeBlocks={[]}
               selectedFile={selectedFile}
               project={currentProject}
