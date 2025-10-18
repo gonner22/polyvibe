@@ -65,6 +65,19 @@ export function StructuredChat({
               </Card>
             ))}
 
+            {/* Show loading state while AI generates sections */}
+            {!enhancedPrompt && messages.length > 0 && isLoading && (
+              <Card className="p-6 border-secondary/30 bg-gradient-to-br from-card to-secondary/5 animate-slideIn">
+                <div className="flex items-center gap-3">
+                  <Loader2 className="w-6 h-6 animate-spin text-secondary" />
+                  <div>
+                    <h3 className="text-base font-semibold text-foreground">PolyVibe is analyzing your request...</h3>
+                    <p className="text-sm text-muted-foreground mt-1">Generating project plan with AI</p>
+                  </div>
+                </div>
+              </Card>
+            )}
+
             {/* Show enhanced prompt in Base44 style - PolyVibe response */}
             {enhancedPrompt && enhancedPrompt.enhanced && (() => {
               // Parse the enhanced prompt to extract sections

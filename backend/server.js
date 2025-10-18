@@ -401,13 +401,22 @@ wss.on('connection', async (ws, req) => {
       let geminiClient = sessions.get(sessionId);
       let qwenConfig = geminiClient.config;
       
-      // Enhance the user prompt with structured format first
-      const enhancedPrompt = promptEnhancer.enhancePrompt(message);
-      console.log('🎯 Enhanced prompt created:', enhancedPrompt);
-      
       // Check if session already has a project, if not create one
       let currentProject = projectService.getCurrentProject();
       const needsNewProject = !currentProject || currentProject.sessionId !== sessionId;
+      
+      // Start AI enhancement and project creation in parallel
+      const enhancementPromise = (async () => {
+        try {
+          console.log('🤖 Starting AI-powered prompt enhancement...');
+          const enhancedPrompt = await promptEnhancer.enhancePrompt(message, geminiClient);
+          console.log('✅ AI enhancement completed');
+          return enhancedPrompt;
+        } catch (error) {
+          console.error('❌ Enhancement failed:', error);
+          throw error;
+        }
+      })();
       
       if (needsNewProject) {
         console.log('📁 Creating new project for session...');
@@ -419,15 +428,17 @@ wss.on('connection', async (ws, req) => {
           project: currentProject
         }));
         
-        // Then send enhanced prompt to frontend (with small delay to ensure frontend is ready)
+        // Wait for AI enhancement to complete, then send to frontend
+        const enhancedPrompt = await enhancementPromise;
+        
         setTimeout(() => {
           ws.send(JSON.stringify({ 
             type: 'enhanced-prompt',
             original: enhancedPrompt.original,
             enhanced: enhancedPrompt.enhanced,
-            promptType: enhancedPrompt.type  // Renamed to avoid conflict with message type
+            promptType: enhancedPrompt.promptType
           }));
-          console.log('📤 Enhanced prompt sent to frontend after project creation');
+          console.log('📤 AI-generated enhanced prompt sent to frontend');
         }, 100);
         
         // Initialize progress tracking
