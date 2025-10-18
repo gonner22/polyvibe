@@ -121,9 +121,11 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           break
 
         case 'file-created':
-          console.log('📄 File created:', data.file)
+          const timestamp = new Date().toISOString()
+          console.log(`[${timestamp}] 📄 File created WebSocket event:`, data.file?.name)
           // Add file to project files in real-time
           if (data.file) {
+            console.log(`[${timestamp}] ⚡ About to update state with flushSync`)
             // Use flushSync to force immediate update
             flushSync(() => {
               setProjectFiles((prev) => {
@@ -132,14 +134,15 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
                 if (existingIndex >= 0) {
                   const updated = [...prev]
                   updated[existingIndex] = data.file
-                  console.log('📝 File updated in array:', data.file.name, 'Total files:', updated.length)
+                  console.log(`[${timestamp}] 📝 File updated in array:`, data.file.name, 'Total:', updated.length)
                   return updated
                 }
                 const newFiles = [...prev, data.file]
-                console.log('➕ File added to array:', data.file.name, 'Total files:', newFiles.length)
+                console.log(`[${timestamp}] ➕ File added to array:`, data.file.name, 'Total:', newFiles.length)
                 return newFiles
               })
             })
+            console.log(`[${timestamp}] ✅ State updated, should trigger re-render NOW`)
           }
           break
 

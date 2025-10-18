@@ -38,7 +38,10 @@ export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles 
   
   // Auto-scroll when new files are added
   useEffect(() => {
+    const timestamp = new Date().toISOString()
+    console.log(`[${timestamp}] 📂 FilesPanel files changed:`, files.length, 'files')
     if (files.length > 0) {
+      console.log(`[${timestamp}] 🔽 Auto-scrolling FilesPanel`)
       filesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
     }
   }, [files])
@@ -80,6 +83,9 @@ export function FilesPanel({ project, onFileSelect, projectFiles: externalFiles 
     setSelectedFile(file)
     onFileSelect?.(file)
   }
+
+  // Debug: Log when component renders
+  console.log('🎨 FilesPanel RENDER - files count:', files.length, 'externalFiles:', externalFiles.length)
 
   return (
     <Card className="h-full flex flex-col overflow-hidden bg-card border-border">
