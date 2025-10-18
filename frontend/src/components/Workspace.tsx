@@ -1,0 +1,252 @@
+import React, { useState, useEffect, useRef } from 'react'
+import { motion } from 'framer-motion'
+import Header from './Header'
+import ChatPanel from './ChatPanel'
+import PreviewPanel from './PreviewPanel'
+import FilesPanel from './FilesPanel'
+import { WS_URL } from '@/lib/constants'
+import type { Message, Project, FileInfo, ToolExecution, ConnectionStatus, WebSocketMessage } from '@/types'
+
+interface WorkspaceProps {
+  onBackToLanding: () => void
+  initialPrompt?: string
+}
+
+/**
+ * Workspace component - Main split-view interface
+ * Manages chat sessions and displays results in preview panel
+ */
+export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
+  const [messages, setMessages] = useState<Message[]>([])
+  const [ws, setWs] = useState<WebSocket | null>(null)
+  const [status, setStatus] = useState<ConnectionStatus>('disconnected')
+  const [isLoading, setIsLoading] = useState(false)
+  const [sessionInfo, setSessionInfo] = useState<{ authType?: string; model?: string }>({})
+  const [currentOutput, setCurrentOutput] = useState('')
+  const [currentProject, setCurrentProject] = useState<Project | null>(null)
+  const [selectedFile, setSelectedFile] = useState<FileInfo | null>(null)
+  const [toolExecutions, setToolExecutions] = useState<ToolExecution[]>([])
+  const currentResponse = useRef('')
+
+  /**
+   * Send message through WebSocket
+   */
+  const sendMessage = (socket: WebSocket | null, message: string) => {
+    if (!socket || isLoading) {
+      console.warn('⚠️ Cannot send message:', { socket: !!socket, isLoading })
+      return
+    }
+
+    const userMessage: Message = {
+      id: `user-${Date.now()}`,
+      role: 'user',
+      content: message,
+      timestamp: new Date().toISOString(),
+    }
+
+    const assistantPlaceholder: Message = {
+      id: `assistant-${Date.now()}`,
+      role: 'assistant',
+      content: '',
+      timestamp: new Date().toISOString(),
+    }
+
+    setMessages((prev) => [...prev, userMessage, assistantPlaceholder])
+    socket.send(message)
+    setIsLoading(true)
+    currentResponse.current = ''
+    setCurrentOutput('')
+  }
+
+  // Initialize WebSocket connection
+  useEffect(() => {
+    setStatus('connecting')
+    const socket = new WebSocket(`${WS_URL}?session=user1`)
+
+    socket.onopen = () => {
+      console.log('✅ WebSocket connected')
+      setStatus('connected')
+      setWs(socket)
+    }
+
+    socket.onmessage = (event) => {
+      const data: WebSocketMessage = JSON.parse(event.data)
+
+      switch (data.type) {
+        case 'chunk':
+          if (data.text) {
+            currentResponse.current += data.text
+            setCurrentOutput(currentResponse.current)
+            setMessages((prev) => {
+              const newMessages = [...prev]
+              const lastIdx = newMessages.length - 1
+              if (lastIdx >= 0 && newMessages[lastIdx]?.role === 'assistant') {
+                newMessages[lastIdx] = {
+                  ...newMessages[lastIdx],
+                  content: currentResponse.current,
+                }
+              }
+              return newMessages
+            })
+          }
+          break
+
+        case 'project-created':
+          if (data.project) {
+            console.log('📁 Project created:', data.project)
+            setCurrentProject(data.project)
+          }
+          break
+
+        case 'file-created':
+          console.log('📄 File created:', data.file)
+          break
+
+        case 'tool-executing':
+          if (data.toolName) {
+            console.log('🔧 Tool executing:', data.toolName)
+            const execution: ToolExecution = {
+              id: `tool-${Date.now()}`,
+              name: data.toolName,
+              status: 'executing',
+              args: data.args,
+              timestamp: new Date().toISOString(),
+            }
+            setToolExecutions((prev) => [...prev, execution])
+          }
+          break
+
+        case 'tool-completed':
+          if (data.toolName) {
+            console.log('✅ Tool completed:', data.toolName)
+            setToolExecutions((prev) =>
+              prev.map((exec) =>
+                exec.name === data.toolName && exec.status === 'executing'
+                  ? { ...exec, status: 'completed', result: data.result }
+                  : exec
+              )
+            )
+          }
+          break
+
+        case 'tool-error':
+          if (data.toolName) {
+            console.error('❌ Tool error:', data.toolName, data.error)
+            setToolExecutions((prev) =>
+              prev.map((exec) =>
+                exec.name === data.toolName && exec.status === 'executing'
+                  ? { ...exec, status: 'error', error: data.error }
+                  : exec
+              )
+            )
+          }
+          break
+
+        case 'complete':
+          console.log('✅ Response completed')
+          setIsLoading(false)
+          currentResponse.current = ''
+          break
+      }
+    }
+
+    socket.onerror = (error) => {
+      console.error('❌ WebSocket error:', error)
+      setStatus('disconnected')
+    }
+
+    socket.onclose = () => {
+      console.log('🔌 WebSocket disconnected')
+      setStatus('disconnected')
+      setSessionInfo({})
+    }
+
+    // Send initial prompt if provided
+    if (initialPrompt) {
+      const timer = setTimeout(() => {
+        if (socket.readyState === WebSocket.OPEN) {
+          sendMessage(socket, initialPrompt)
+        }
+      }, 1000)
+      return () => {
+        clearTimeout(timer)
+        socket.close()
+      }
+    }
+
+    return () => socket.close()
+  }, [initialPrompt])
+
+  /**
+   * Handle sending message
+   */
+  const handleSendMessage = (message: string) => {
+    sendMessage(ws, message)
+  }
+
+  /**
+   * Handle clearing chat
+   */
+  const handleClearChat = () => {
+    setMessages([])
+    setCurrentOutput('')
+    setToolExecutions([])
+    currentResponse.current = ''
+  }
+
+  /**
+   * Handle file selection
+   */
+  const handleFileSelect = (file: FileInfo) => {
+    setSelectedFile(file)
+  }
+
+  return (
+    <div className="h-screen flex flex-col bg-gradient-bg">
+      <Header
+        sessionInfo={sessionInfo}
+        status={status}
+        onNavigate={onBackToLanding}
+        showModel={true}
+      />
+
+      <div className="flex-1 overflow-hidden">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+          className="h-full grid grid-cols-[1fr_300px_1fr] gap-4 p-4"
+        >
+          {/* Chat Panel */}
+          <div className="overflow-hidden">
+            <ChatPanel
+              messages={messages}
+              onSendMessage={handleSendMessage}
+              isLoading={isLoading}
+              isConnected={status === 'connected'}
+              onClearChat={handleClearChat}
+            />
+          </div>
+
+          {/* Files Panel */}
+          <div className="overflow-hidden">
+            <FilesPanel project={currentProject} onFileSelect={handleFileSelect} />
+          </div>
+
+          {/* Preview Panel */}
+          <div className="overflow-hidden">
+            <PreviewPanel
+              currentOutput={currentOutput}
+              codeBlocks={[]}
+              selectedFile={selectedFile}
+              project={currentProject}
+            />
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  )
+}
+
+export default Workspace
+
