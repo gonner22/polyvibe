@@ -409,7 +409,7 @@ wss.on('connection', async (ws, req) => {
       const enhancementPromise = (async () => {
         try {
           console.log('🤖 Starting AI-powered prompt enhancement...');
-          const enhancedPrompt = await promptEnhancer.enhancePrompt(message, geminiClient);
+          const enhancedPrompt = await promptEnhancer.enhancePrompt(message, geminiClient, GeminiEventType);
           console.log('✅ AI enhancement completed');
           return enhancedPrompt;
         } catch (error) {

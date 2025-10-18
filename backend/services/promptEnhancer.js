@@ -16,14 +16,15 @@ export class PromptEnhancer {
    * Enhance user prompt with AI-generated structured format
    * @param {string} userPrompt - Original user prompt
    * @param {Object} qwenClient - Qwen Code client instance
+   * @param {Object} GeminiEventType - Event type enum
    * @returns {Promise<Object>} Enhanced prompt with structure
    */
-  async enhancePrompt(userPrompt, qwenClient) {
+  async enhancePrompt(userPrompt, qwenClient, GeminiEventType) {
     const promptType = this.detectPromptType(userPrompt);
     
     try {
       // Generate sections using AI
-      const sections = await this.generateSections(userPrompt, promptType, qwenClient);
+      const sections = await this.generateSections(userPrompt, promptType, qwenClient, GeminiEventType);
       
       return {
         original: userPrompt,
@@ -49,12 +50,10 @@ export class PromptEnhancer {
    * @param {string} userPrompt 
    * @param {string} promptType 
    * @param {Object} qwenClient - GeminiClient instance
+   * @param {Object} GeminiEventType - Event type enum
    * @returns {Promise<Object>} Generated sections
    */
-  async generateSections(userPrompt, promptType, qwenClient) {
-    // Import GeminiEventType from qwen-code
-    const { GeminiEventType } = await import('@qwen-code/core');
-    
+  async generateSections(userPrompt, promptType, qwenClient, GeminiEventType) {
     const systemPrompt = getEnhancementSystemPrompt(userPrompt, promptType);
     
     console.log('🤖 Generating AI-powered sections for:', userPrompt.substring(0, 50));
