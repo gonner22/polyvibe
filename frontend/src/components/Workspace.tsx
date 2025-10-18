@@ -120,7 +120,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
 
         case 'tool-executing':
           if (data.toolName) {
-            console.log('🔧 Tool executing:', data.toolName)
+            console.log('🔧 Tool executing:', data.toolName, data.args)
             const execution: ToolExecution = {
               id: `tool-${Date.now()}`,
               name: data.toolName,
@@ -130,15 +130,31 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
             }
             setToolExecutions((prev) => [...prev, execution])
             
-            // Capture file content from write_file or edit tools
-            if ((data.toolName === 'write_file' || data.toolName === 'edit') && data.args) {
-              const fileName = data.args.file_path?.split('/').pop() || data.args.target_file?.split('/').pop() || 'file'
-              const content = data.args.contents || data.args.new_string || ''
+            // Capture file content from write_file tool
+            if (data.toolName === 'write_file' && data.args) {
+              const fileName = data.args.file_path?.split('/').pop() || 'unknown'
+              const content = data.args.contents || data.args.content || ''
+              
+              console.log('📝 Capturing file:', fileName, 'Length:', content.length)
               
               if (content) {
                 setFilesCode(prev => {
                   const separator = prev ? '\n\n' + '='.repeat(60) + '\n\n' : ''
                   return prev + separator + `// FILE: ${fileName}\n\n${content}`
+                })
+              }
+            }
+            
+            // Capture file edits from search_replace or edit tools
+            if ((data.toolName === 'search_replace' || data.toolName === 'edit') && data.args) {
+              const fileName = data.args.file_path?.split('/').pop() || 'unknown'
+              const content = data.args.new_string || ''
+              
+              console.log('✏️ Capturing edit:', fileName, 'Length:', content.length)
+              
+              if (content) {
+                setFilesCode(prev => {
+                  return prev + `\n\n// EDIT: ${fileName}\n${content}`
                 })
               }
             }
