@@ -410,12 +410,14 @@ wss.on('connection', async (ws, req) => {
           project: currentProject
         }));
         
-        // Then send enhanced prompt to frontend
-        ws.send(JSON.stringify({ 
-          type: 'enhanced-prompt', 
-          ...enhancedPrompt 
-        }));
-        console.log('📤 Enhanced prompt sent to frontend after project creation');
+        // Then send enhanced prompt to frontend (with small delay to ensure frontend is ready)
+        setTimeout(() => {
+          ws.send(JSON.stringify({ 
+            type: 'enhanced-prompt', 
+            ...enhancedPrompt 
+          }));
+          console.log('📤 Enhanced prompt sent to frontend after project creation');
+        }, 100);
         
         // Initialize progress tracking
         const progressSteps = [];
