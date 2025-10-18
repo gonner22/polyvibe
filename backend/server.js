@@ -363,63 +363,74 @@ wss.on('connection', async (ws, req) => {
       let geminiClient = sessions.get(sessionId);
       let qwenConfig = geminiClient.config;
       
-      // Create NEW project for EACH message (each message = new project)
-      const currentProject = await projectService.createProject(message, sessionId);
+      // Check if session already has a project, if not create one
+      let currentProject = projectService.getCurrentProject();
+      const needsNewProject = !currentProject || currentProject.sessionId !== sessionId;
       
-      // Always reinitialize Qwen session with new project directory
-      console.log('🔄 Reinitializing Qwen session with project directory...');
-      
-      const authType = process.env.OPENAI_API_KEY 
-        ? AuthType.USE_OPENAI 
-        : AuthType.QWEN_OAUTH;
-      
-      const newQwenConfig = new Config({
-        sessionId: sessionId,
-        targetDir: currentProject.path,
-        cwd: currentProject.path,
-        debugMode: false,
-        model: process.env.QWEN_MODEL || process.env.OPENAI_MODEL || 'qwen-turbo',
-        usageStatisticsEnabled: false,
-        authType: authType,
-        approvalMode: 'yolo',
-        interactive: false,
-      });
+      if (needsNewProject) {
+        console.log('📁 Creating new project for session...');
+        currentProject = await projectService.createProject(message, sessionId);
+        
+        // Reinitialize Qwen session with new project directory
+        console.log('🔄 Reinitializing Qwen session with project directory...');
+        
+        const authType = process.env.OPENAI_API_KEY 
+          ? AuthType.USE_OPENAI 
+          : AuthType.QWEN_OAUTH;
+        
+        const newQwenConfig = new Config({
+          sessionId: sessionId,
+          targetDir: currentProject.path,
+          cwd: currentProject.path,
+          debugMode: false,
+          model: process.env.QWEN_MODEL || process.env.OPENAI_MODEL || 'qwen-turbo',
+          usageStatisticsEnabled: false,
+          authType: authType,
+          approvalMode: 'yolo',
+          interactive: false,
+        });
 
-      await newQwenConfig.initialize();
-      const contentGenConfig = createContentGeneratorConfig(newQwenConfig, authType);
-      
-      if (process.env.OPENAI_API_KEY) {
-        contentGenConfig.apiKey = process.env.OPENAI_API_KEY;
-      }
-      if (process.env.OPENAI_BASE_URL) {
-        contentGenConfig.baseURL = process.env.OPENAI_BASE_URL;
-      }
-
-      const contentGenerator = await createContentGenerator(contentGenConfig, newQwenConfig);
-      const newClient = new GeminiClient(newQwenConfig);
-      await newClient.initialize(contentGenConfig);
-      await newClient.startChat();
-      
-      // Replace old session with new one
-      sessions.set(sessionId, newClient);
-      
-      // Update references to use new client
-      geminiClient = newClient;
-      qwenConfig = newQwenConfig;
-      
-      // Notify frontend about project creation
-      ws.send(JSON.stringify({
-        type: 'project-created',
-        project: {
-          id: currentProject.id,
-          name: currentProject.name,
-          path: currentProject.fullName
+        await newQwenConfig.initialize();
+        const contentGenConfig = createContentGeneratorConfig(newQwenConfig, authType);
+        
+        if (process.env.OPENAI_API_KEY) {
+          contentGenConfig.apiKey = process.env.OPENAI_API_KEY;
         }
-      }));
-      
-      console.log(`📁 Project directory: ${currentProject.fullName}`);
-      console.log(`✅ Session reinitialized with project directory`);
-      console.log(`📂 Workspace root: ${newQwenConfig.getWorkspaceContext().getDirectories()[0]}`);
+        if (process.env.OPENAI_BASE_URL) {
+          contentGenConfig.baseURL = process.env.OPENAI_BASE_URL;
+        }
+
+        const contentGenerator = await createContentGenerator(contentGenConfig, newQwenConfig);
+        const newClient = new GeminiClient(newQwenConfig);
+        await newClient.initialize(contentGenConfig);
+        await newClient.startChat();
+        
+        // Replace old session with new one
+        sessions.set(sessionId, newClient);
+        
+        // Update references to use new client
+        geminiClient = newClient;
+        qwenConfig = newQwenConfig;
+        
+        // Notify frontend about project creation
+        ws.send(JSON.stringify({
+          type: 'project-created',
+          project: {
+            id: currentProject.id,
+            name: currentProject.name,
+            path: currentProject.fullName
+          }
+        }));
+        
+        console.log(`📁 Project directory: ${currentProject.fullName}`);
+        console.log(`✅ Session reinitialized with project directory`);
+        console.log(`📂 Workspace root: ${newQwenConfig.getWorkspaceContext().getDirectories()[0]}`);
+      } else {
+        console.log('📂 Continuing with existing project:', currentProject.fullName);
+        // Update references for existing project
+        geminiClient = sessions.get(sessionId);
+        qwenConfig = geminiClient.config;
+      }
       
       // Implement the tool execution loop (similar to nonInteractiveCli.ts)
       const enhancedMessage = `${message}

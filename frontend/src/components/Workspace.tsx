@@ -70,9 +70,24 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
     }
 
     socket.onmessage = (event) => {
-      const data: WebSocketMessage = JSON.parse(event.data)
+      const data: any = JSON.parse(event.data)
 
       switch (data.type) {
+        case 'ready':
+          console.log('✅ Session ready:', data)
+          setSessionInfo({
+            authType: data.authType,
+            model: data.model || 'qwen-turbo'
+          })
+          
+          // Send initial prompt if provided
+          if (initialPrompt) {
+            setTimeout(() => {
+              sendMessage(socket, initialPrompt)
+            }, 500)
+          }
+          break
+
         case 'chunk':
           if (data.text) {
             currentResponse.current += data.text
@@ -160,19 +175,6 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
       console.log('🔌 WebSocket disconnected')
       setStatus('disconnected')
       setSessionInfo({})
-    }
-
-    // Send initial prompt if provided
-    if (initialPrompt) {
-      const timer = setTimeout(() => {
-        if (socket.readyState === WebSocket.OPEN) {
-          sendMessage(socket, initialPrompt)
-        }
-      }, 1000)
-      return () => {
-        clearTimeout(timer)
-        socket.close()
-      }
     }
 
     return () => socket.close()
