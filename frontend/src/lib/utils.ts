@@ -76,3 +76,4 @@ export function getFileIcon(filename: string): string {
   return iconMap[ext || ''] || '📄'
 }
 
+

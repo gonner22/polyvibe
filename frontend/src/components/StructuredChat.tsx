@@ -69,9 +69,13 @@ export function StructuredChat({
             {enhancedPrompt && enhancedPrompt.enhanced && (() => {
               // Parse the enhanced prompt to extract sections
               const enhanced = enhancedPrompt.enhanced;
+              console.log('🔍 Enhanced prompt content:', enhanced);
+              
               const keyFeaturesMatch = enhanced.match(/## Key Features:\n([\s\S]*?)(?=\n## |$)/);
               const designApproachMatch = enhanced.match(/## Design Approach:\n([\s\S]*?)(?=\n## |$)/);
               const structureMatch = enhanced.match(/## Structure:\n([\s\S]*?)(?=\nLet me|$)/);
+              
+              console.log('🔍 Matches found:', { keyFeaturesMatch, designApproachMatch, structureMatch });
               
               return (
                 <Card className="p-6 border-secondary/30 bg-gradient-to-br from-card to-secondary/5 animate-slideIn">
