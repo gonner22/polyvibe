@@ -154,15 +154,16 @@ IMPORTANT: You must follow this exact format:
 
 STRUCTURE GUIDELINES (CRITICAL):
 - For simple web projects: Use flat structure (index.html, styles.css, script.js in root)
-- For React/TypeScript apps: Create manual setup in root directory:
-  * index.html in root (or public/index.html)
-  * src/ folder with components
-  * package.json with dependencies
+- For React apps with react-scripts: MUST create public/index.html (react-scripts requires it)
+- For React apps without react-scripts: Can use index.html in root
+- Structure requirements:
+  * If using react-scripts: public/index.html + src/ folder
+  * If using vite/parcel: index.html in root + src/ folder
+  * package.json in root with dependencies
   * All in ONE directory level - NO nested project folders
 - DO NOT use create-react-app, vite create, or similar scaffolding commands
 - DO NOT create nested project directories (e.g., avoid project-name/project-name/)
 - Keep everything in the current working directory
-- Structure: All files at root level or in simple subdirectories (src/, public/)
 
 IMPORTANT COMMANDS:
 ✅ DO: npm install (to install dependencies)
