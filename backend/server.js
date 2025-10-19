@@ -198,15 +198,25 @@ app.post('/api/project/:projectId/start-dev-server', async (req, res) => {
       // Ignore error if no process found
     });
 
-    // Detect which bundler to use (Vite or Parcel)
+    // Detect which bundler to use (react-scripts, Vite, or Parcel)
     const packageJsonPath = path.join(project.path, 'package.json');
     let startCommand = `npx vite --host --port ${devServerPort}`;
     
     try {
       const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-      if (packageJson.devDependencies?.parcel || packageJson.dependencies?.parcel) {
+      const allDeps = {
+        ...packageJson.dependencies,
+        ...packageJson.devDependencies
+      };
+      
+      if (allDeps['react-scripts']) {
+        // Use Create React App / react-scripts
+        startCommand = `PORT=${devServerPort} npm start`;
+      } else if (allDeps.parcel || allDeps['@parcel/core']) {
+        // Use Parcel
         startCommand = `npx parcel index.html --port ${devServerPort}`;
       }
+      // else default to Vite
     } catch (error) {
       // Default to Vite if can't read package.json
     }

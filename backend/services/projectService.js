@@ -315,17 +315,30 @@ export class ProjectService {
         content.includes('.tsx') ||                    // TypeScript React
         content.includes('.jsx');                      // JSX files
       
-      // Also check for package.json with dev dependencies
+      // Also check for package.json with dev dependencies OR regular dependencies
       const packageJsonPath = path.join(projectPath, 'package.json');
       try {
         const packageJson = await fs.readFile(packageJsonPath, 'utf8');
         const pkg = JSON.parse(packageJson);
-        if (pkg.devDependencies && (
-          pkg.devDependencies.vite || 
-          pkg.devDependencies['@vitejs/plugin-react'] ||
-          pkg.devDependencies.webpack ||
-          pkg.devDependencies['react-scripts']
-        )) {
+        
+        // Check both devDependencies and dependencies
+        const allDeps = {
+          ...pkg.dependencies,
+          ...pkg.devDependencies
+        };
+        
+        if (
+          allDeps.vite || 
+          allDeps['@vitejs/plugin-react'] ||
+          allDeps.webpack ||
+          allDeps['webpack-dev-server'] ||
+          allDeps['react-scripts'] ||
+          allDeps.parcel ||
+          allDeps['@parcel/core']
+        ) {
+          console.log(`📦 Detected bundler in package.json:`, Object.keys(allDeps).filter(k => 
+            ['vite', 'webpack', 'react-scripts', 'parcel'].some(bundler => k.includes(bundler))
+          ));
           return true;
         }
       } catch (error) {
