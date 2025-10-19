@@ -94,6 +94,17 @@ export function PreviewPanel({
   }, [externalProjectFiles.length, project])
 
   /**
+   * Clear preview when project is null (user navigated away)
+   */
+  useEffect(() => {
+    if (!project) {
+      console.log('🧹 Project is null, clearing preview state')
+      setPreviewUrl(null)
+      setFetchedProjectFiles([])
+    }
+  }, [project])
+
+  /**
    * Poll for file updates (fallback)
    */
   useEffect(() => {

@@ -286,6 +286,47 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
   }
 
   /**
+   * Cleanup function - Reset all state and stop processes
+   */
+  const handleCleanup = () => {
+    console.log('🧹 Cleaning up workspace state...')
+    
+    // Send cleanup message to backend before closing connection
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'cleanup-session' }))
+    }
+    
+    // Close WebSocket connection
+    ws?.close()
+    
+    // Reset all state to initial values
+    setMessages([])
+    setWs(null)
+    setStatus('disconnected')
+    setIsLoading(false)
+    setSessionInfo({})
+    setCurrentOutput('')
+    setCurrentProject(null)
+    setSelectedFile(null)
+    setToolExecutions([])
+    setFilesCode('')
+    setEnhancedPrompt(null)
+    setProgressSteps([])
+    setProjectFiles([])
+    currentResponse.current = ''
+    
+    console.log('✅ Workspace cleanup complete')
+  }
+
+  /**
+   * Handle navigation back to landing with cleanup
+   */
+  const handleBackToLanding = () => {
+    handleCleanup()
+    onBackToLanding()
+  }
+
+  /**
    * Handle file selection
    */
   const handleFileSelect = (file: FileInfo) => {
@@ -297,7 +338,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
       <Header
         sessionInfo={sessionInfo}
         status={status}
-        onNavigate={onBackToLanding}
+        onNavigate={handleBackToLanding}
         showModel={true}
       />
 

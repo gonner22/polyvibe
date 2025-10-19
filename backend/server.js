@@ -323,6 +323,34 @@ wss.on('connection', async (ws, req) => {
         return;
       }
 
+      if (type === 'cleanup-session') {
+        // Handle cleanup request when user navigates away
+        console.log('🧹 Cleanup requested for session:', sessionId);
+        
+        try {
+          // Stop any python servers running on port 8000
+          const { exec } = await import('child_process');
+          exec('lsof -ti :8000 | xargs kill -9 2>/dev/null', (error) => {
+            if (!error) {
+              console.log('🛑 Stopped python server on port 8000');
+            }
+          });
+          
+          // Clear current project for this session
+          const currentProject = projectService.getCurrentProject();
+          if (currentProject && currentProject.sessionId === sessionId) {
+            projectService.currentProject = null;
+            console.log('📁 Cleared current project for session');
+          }
+          
+          ws.send(JSON.stringify({ type: 'cleanup-complete' }));
+          console.log('✅ Session cleanup complete');
+        } catch (error) {
+          console.error('❌ Cleanup error:', error);
+        }
+        return;
+      }
+
       // Handle tool execution request
       if (type === 'tool-request' && toolRequest) {
         try {
