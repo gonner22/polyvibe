@@ -643,7 +643,13 @@ CRITICAL INSTRUCTIONS:
 - Use subdirectories (src/, public/) but keep structure FLAT
 - DO NOT use scaffolding tools (create-react-app, vite create, etc.)
 - DO NOT create nested project folders (avoid: ${currentProject.path}/app-name/)
-- Create files directly in root or simple subdirectories only`;
+- Create files directly in root or simple subdirectories only
+
+COMMAND RESTRICTIONS:
+- ✅ ALLOWED: npm install, npm ci (dependency installation only)
+- ❌ FORBIDDEN: npm start, npm run dev, vite, parcel, webpack serve
+- ❌ DO NOT start any development servers - the system handles this automatically
+- After npm install, respond with completion message immediately`;
 
       let currentMessages = [{ role: 'user', parts: [{ text: enhancedMessage }] }];
       let turnCount = 0;

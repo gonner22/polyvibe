@@ -164,12 +164,19 @@ STRUCTURE GUIDELINES (CRITICAL):
 - Keep everything in the current working directory
 - Structure: All files at root level or in simple subdirectories (src/, public/)
 
+IMPORTANT COMMANDS:
+✅ DO: npm install (to install dependencies)
+❌ DON'T: npm start, npm run dev, vite, parcel (dev servers are auto-started by the system)
+❌ DON'T: Run any dev server commands - the preview system handles this automatically
+
 WRONG STRUCTURE (DO NOT DO THIS):
 ❌ Running "npx create-react-app my-app" creates nested folders
 ❌ Project root → my-app folder → actual files (TOO NESTED!)
+❌ Running "npm start" - dev server is auto-started
 
 CORRECT STRUCTURE (DO THIS):
 ✅ Project root → index.html, src/, package.json (FLAT!)
-✅ All files directly accessible from project root`;
+✅ All files directly accessible from project root
+✅ Run "npm install" only, then STOP`;
   }
 }
