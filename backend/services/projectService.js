@@ -235,6 +235,43 @@ export class ProjectService {
   }
 
   /**
+   * Find index.html in project (searches common locations)
+   * @param {string} projectId - Project ID
+   * @returns {Promise<string|null>} Relative path to index.html or null
+   */
+  async findIndexHtml(projectId) {
+    const project = this.projectsMetadata.get(projectId) || 
+                    (await this.listProjects()).find(p => p.id === projectId);
+    
+    if (!project) {
+      return null;
+    }
+
+    // Common locations for index.html (priority order)
+    const searchPaths = [
+      'index.html',           // Root (preferred for simple projects)
+      'public/index.html',    // React/Vue public folder
+      'dist/index.html',      // Build output
+      'build/index.html',     // Alternative build output
+      'src/index.html'        // Source folder
+    ];
+
+    for (const searchPath of searchPaths) {
+      const fullPath = path.join(project.path, searchPath);
+      try {
+        await fs.access(fullPath);
+        console.log(`✅ Found index.html at: ${searchPath}`);
+        return searchPath;
+      } catch (error) {
+        // File doesn't exist, try next location
+      }
+    }
+
+    console.warn(`⚠️ No index.html found in project ${projectId}`);
+    return null;
+  }
+
+  /**
    * Read file from project
    * @param {string} projectId - Project ID
    * @param {string} filePath - File path relative to project

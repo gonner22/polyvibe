@@ -158,8 +158,24 @@ app.get('/calculator', (req, res) => {
   res.sendFile(path.join(process.cwd(), 'calculator-website', 'index.html'));
 });
 
+// Get index.html location for a project
+app.get('/api/project/:projectId/index-location', async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const indexPath = await projectService.findIndexHtml(projectId);
+    
+    if (indexPath) {
+      res.json({ success: true, path: indexPath });
+    } else {
+      res.json({ success: false, message: 'No index.html found' });
+    }
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
 // Serve project files for preview
-app.get('/preview/:projectId/:fileName', async (req, res) => {
+app.get('/preview/:projectId/:fileName(*)', async (req, res) => {
   try {
     const { projectId, fileName } = req.params;
     
@@ -528,7 +544,8 @@ wss.on('connection', async (ws, req) => {
       // Add directory constraint to the enhanced message
       const enhancedMessage = `${enhancedPrompt.enhanced}
 
-IMPORTANT: Create all files DIRECTLY in the current directory. Do NOT create subdirectories or nested folders. All project files (HTML, CSS, JS, etc.) should be in the root of the project directory.`;
+IMPORTANT: All files should be created in the project directory: ${currentProject.path}/
+You can use subdirectories (src/, public/, etc.) if the project structure requires it.`;
 
       let currentMessages = [{ role: 'user', parts: [{ text: enhancedMessage }] }];
       let turnCount = 0;

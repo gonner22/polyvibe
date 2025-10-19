@@ -148,10 +148,14 @@ Let me build this for you:
 
 IMPORTANT: You must follow this exact format:
 1. Execute tools only (write_file, edit, search_replace, run_terminal_cmd)
-2. Do NOT generate any additional text or explanations
-3. Do NOT repeat the template structure
+2. DO NOT generate any additional text or explanations
+3. DO NOT repeat the template structure
 4. When all tools are executed, respond ONLY with: "✅ Application completed successfully!"
 
-Create all files DIRECTLY in the current directory. Do NOT create subdirectories or nested folders.`;
+STRUCTURE GUIDELINES:
+- For simple web projects: Prefer flat structure (index.html, styles.css, script.js in root)
+- For complex apps/frameworks: Use appropriate structure (src/, public/, etc. if needed)
+- Choose the structure that best fits the project requirements
+- Keep it as simple as possible while meeting the project needs`;
   }
 }
