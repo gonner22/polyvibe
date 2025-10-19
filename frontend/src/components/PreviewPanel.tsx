@@ -90,22 +90,29 @@ export function PreviewPanel({
               if (data.needsDevServer) {
                 console.log(`[${filesTimestamp}] 🔧 Project needs dev server, starting...`)
                 
+                // Set loading state while dev server starts
+                setIsLoading(true)
+                setPreviewUrl(null) // Clear old preview
+                
                 // Start development server for React/Vite projects
                 try {
+                  console.log(`[${filesTimestamp}] ⏳ Waiting for dev server to be ready...`)
                   const devServerResponse = await fetch(`${API_BASE_URL}/api/project/${project.id}/start-dev-server`, {
                     method: 'POST'
                   })
                   const devServerData = await devServerResponse.json()
                   
                   if (devServerData.success) {
-                    console.log(`[${filesTimestamp}] 🚀 Dev server started:`, devServerData.devServerUrl)
+                    console.log(`[${filesTimestamp}] 🚀 Dev server ready:`, devServerData.devServerUrl)
                     setPreviewUrl(devServerData.devServerUrl)
+                    setIsLoading(false)
                   } else {
                     console.error('Failed to start dev server:', devServerData.error)
                     // Fallback to static preview
                     const timestamp = Date.now()
                     const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
                     setPreviewUrl(newPreviewUrl)
+                    setIsLoading(false)
                   }
                 } catch (error) {
                   console.error('Error starting dev server:', error)
@@ -113,6 +120,7 @@ export function PreviewPanel({
                   const timestamp = Date.now()
                   const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
                   setPreviewUrl(newPreviewUrl)
+                  setIsLoading(false)
                 }
               } else {
                 // Static HTML project - use direct preview

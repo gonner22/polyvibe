@@ -188,34 +188,70 @@ app.post('/api/project/:projectId/start-dev-server', async (req, res) => {
       return res.status(404).json({ success: false, message: 'Project not found' });
     }
 
-    // Check if dev server is already running
-    const devServerPort = 8000 + parseInt(projectId.slice(-3), 36) % 1000; // Generate port based on project ID
+    // Generate unique port based on project ID
+    const devServerPort = 8000 + parseInt(projectId.slice(-3), 36) % 1000;
+    const devServerUrl = `http://localhost:${devServerPort}`;
     
-    // Kill any existing dev server for this project
+    // Kill any existing dev server for this project/port
     const { exec } = require('child_process');
-    exec(`pkill -f "vite.*${project.path}"`, (error) => {
+    exec(`pkill -f "port ${devServerPort}"`, (error) => {
       // Ignore error if no process found
     });
 
+    // Detect which bundler to use (Vite or Parcel)
+    const packageJsonPath = path.join(project.path, 'package.json');
+    let startCommand = `npx vite --host --port ${devServerPort}`;
+    
+    try {
+      const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
+      if (packageJson.devDependencies?.parcel || packageJson.dependencies?.parcel) {
+        startCommand = `npx parcel index.html --port ${devServerPort}`;
+      }
+    } catch (error) {
+      // Default to Vite if can't read package.json
+    }
+
+    console.log(`🚀 Starting dev server for ${projectId}: ${startCommand}`);
+
     // Start new dev server
-    exec(`cd "${project.path}" && npx vite --host --port ${devServerPort}`, (error, stdout, stderr) => {
+    const devServerProcess = exec(`cd "${project.path}" && ${startCommand}`, (error, stdout, stderr) => {
       if (error) {
-        console.error(`Dev server error: ${error}`);
-        return res.status(500).json({ 
-          success: false, 
-          error: `Failed to start dev server: ${error.message}` 
-        });
+        console.error(`❌ Dev server error: ${error.message}`);
       }
     });
 
-    // Give dev server time to start
-    setTimeout(() => {
+    // Wait for dev server to actually be ready (check if it responds)
+    const waitForServer = async (url, maxAttempts = 30, delayMs = 1000) => {
+      for (let i = 0; i < maxAttempts; i++) {
+        try {
+          const response = await fetch(url);
+          if (response.ok || response.status === 404) {
+            console.log(`✅ Dev server ready at ${url} (attempt ${i + 1})`);
+            return true;
+          }
+        } catch (error) {
+          // Server not ready yet, wait and retry
+        }
+        await new Promise(resolve => setTimeout(resolve, delayMs));
+      }
+      return false;
+    };
+
+    // Wait for server to be ready before responding
+    const isReady = await waitForServer(devServerUrl);
+    
+    if (isReady) {
       res.json({ 
         success: true, 
-        devServerUrl: `http://localhost:${devServerPort}`,
+        devServerUrl,
         port: devServerPort
       });
-    }, 2000);
+    } else {
+      res.status(500).json({ 
+        success: false, 
+        error: 'Dev server failed to start within timeout period' 
+      });
+    }
 
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
