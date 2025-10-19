@@ -152,10 +152,24 @@ IMPORTANT: You must follow this exact format:
 3. DO NOT repeat the template structure
 4. When all tools are executed, respond ONLY with: "✅ Application completed successfully!"
 
-STRUCTURE GUIDELINES:
-- For simple web projects: Prefer flat structure (index.html, styles.css, script.js in root)
-- For complex apps/frameworks: Use appropriate structure (src/, public/, etc. if needed)
-- Choose the structure that best fits the project requirements
-- Keep it as simple as possible while meeting the project needs`;
+STRUCTURE GUIDELINES (CRITICAL):
+- For simple web projects: Use flat structure (index.html, styles.css, script.js in root)
+- For React/TypeScript apps: Create manual setup in root directory:
+  * index.html in root (or public/index.html)
+  * src/ folder with components
+  * package.json with dependencies
+  * All in ONE directory level - NO nested project folders
+- DO NOT use create-react-app, vite create, or similar scaffolding commands
+- DO NOT create nested project directories (e.g., avoid project-name/project-name/)
+- Keep everything in the current working directory
+- Structure: All files at root level or in simple subdirectories (src/, public/)
+
+WRONG STRUCTURE (DO NOT DO THIS):
+❌ Running "npx create-react-app my-app" creates nested folders
+❌ Project root → my-app folder → actual files (TOO NESTED!)
+
+CORRECT STRUCTURE (DO THIS):
+✅ Project root → index.html, src/, package.json (FLAT!)
+✅ All files directly accessible from project root`;
   }
 }

@@ -592,8 +592,12 @@ wss.on('connection', async (ws, req) => {
       // Add directory constraint to the enhanced message
       const enhancedMessage = `${enhancedPrompt.enhanced}
 
-IMPORTANT: All files should be created in the project directory: ${currentProject.path}/
-You can use subdirectories (src/, public/, etc.) if the project structure requires it.`;
+CRITICAL INSTRUCTIONS:
+- All files MUST be created in: ${currentProject.path}/
+- Use subdirectories (src/, public/) but keep structure FLAT
+- DO NOT use scaffolding tools (create-react-app, vite create, etc.)
+- DO NOT create nested project folders (avoid: ${currentProject.path}/app-name/)
+- Create files directly in root or simple subdirectories only`;
 
       let currentMessages = [{ role: 'user', parts: [{ text: enhancedMessage }] }];
       let turnCount = 0;

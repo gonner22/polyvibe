@@ -235,7 +235,7 @@ export class ProjectService {
   }
 
   /**
-   * Find index.html in project (searches common locations)
+   * Find index.html in project (searches common locations recursively)
    * @param {string} projectId - Project ID
    * @returns {Promise<{path: string, needsDevServer: boolean}|null>} Index info or null
    */
@@ -248,26 +248,47 @@ export class ProjectService {
     }
 
     // Common locations for index.html (priority order)
+    // Now includes recursive search patterns for subdirectories
     const searchPaths = [
-      'index.html',           // Root (preferred for simple projects)
-      'public/index.html',    // React/Vue public folder
-      'dist/index.html',      // Build output
-      'build/index.html',     // Alternative build output
-      'src/index.html'        // Source folder
+      'index.html',                    // Root (preferred for simple projects)
+      'public/index.html',             // React/Vue public folder
+      'dist/index.html',               // Build output
+      'build/index.html',              // Alternative build output
+      'src/index.html',                // Source folder
+      '*/public/index.html',           // CRA subdirectory pattern
+      '*/dist/index.html',             // Built in subdirectory
+      '*/build/index.html',            // Alternative build in subdirectory
+      '*/index.html',                  // Any first-level subdirectory
+      '*/*/public/index.html'          // Nested subdirectories (max 2 levels)
     ];
 
-    for (const searchPath of searchPaths) {
-      const fullPath = path.join(project.path, searchPath);
+    // Import glob for pattern matching
+    const { glob } = await import('glob');
+
+    for (const searchPattern of searchPaths) {
+      const fullPattern = path.join(project.path, searchPattern);
+      
       try {
-        await fs.access(fullPath);
+        // Use glob to find files matching the pattern
+        const matches = await glob(fullPattern, { 
+          absolute: false,
+          cwd: project.path,
+          nodir: true
+        });
         
-        // Check if this is a development project that needs a dev server
-        const needsDevServer = await this.checkNeedsDevServer(project.path, searchPath);
-        
-        console.log(`✅ Found index.html at: ${searchPath} (needsDevServer: ${needsDevServer})`);
-        return { path: searchPath, needsDevServer };
+        if (matches.length > 0) {
+          // Use the first match (most relevant)
+          const relativePath = matches[0];
+          
+          // Check if this is a development project that needs a dev server
+          const needsDevServer = await this.checkNeedsDevServer(project.path, relativePath);
+          
+          console.log(`✅ Found index.html at: ${relativePath} (needsDevServer: ${needsDevServer})`);
+          return { path: relativePath, needsDevServer };
+        }
       } catch (error) {
-        // File doesn't exist, try next location
+        // Pattern didn't match, try next
+        continue;
       }
     }
 
