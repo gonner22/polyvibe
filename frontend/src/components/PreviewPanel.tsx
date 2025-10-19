@@ -85,13 +85,42 @@ export function PreviewPanel({
         // Fetch the actual location of index.html from backend
         fetch(`${API_BASE_URL}/api/project/${project.id}/index-location`)
           .then(res => res.json())
-          .then(data => {
+          .then(async data => {
             if (data.success && data.path) {
-              // Add timestamp to force iframe reload EVERY TIME files change
-              const timestamp = Date.now()
-              const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
-              console.log(`[${filesTimestamp}] 🔄 FORCING preview reload:`, newPreviewUrl, '(found at:', data.path, ')')
-              setPreviewUrl(newPreviewUrl)
+              if (data.needsDevServer) {
+                console.log(`[${filesTimestamp}] 🔧 Project needs dev server, starting...`)
+                
+                // Start development server for React/Vite projects
+                try {
+                  const devServerResponse = await fetch(`${API_BASE_URL}/api/project/${project.id}/start-dev-server`, {
+                    method: 'POST'
+                  })
+                  const devServerData = await devServerResponse.json()
+                  
+                  if (devServerData.success) {
+                    console.log(`[${filesTimestamp}] 🚀 Dev server started:`, devServerData.devServerUrl)
+                    setPreviewUrl(devServerData.devServerUrl)
+                  } else {
+                    console.error('Failed to start dev server:', devServerData.error)
+                    // Fallback to static preview
+                    const timestamp = Date.now()
+                    const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
+                    setPreviewUrl(newPreviewUrl)
+                  }
+                } catch (error) {
+                  console.error('Error starting dev server:', error)
+                  // Fallback to static preview
+                  const timestamp = Date.now()
+                  const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
+                  setPreviewUrl(newPreviewUrl)
+                }
+              } else {
+                // Static HTML project - use direct preview
+                const timestamp = Date.now()
+                const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
+                console.log(`[${filesTimestamp}] 🔄 FORCING preview reload:`, newPreviewUrl, '(found at:', data.path, ')')
+                setPreviewUrl(newPreviewUrl)
+              }
             }
           })
           .catch(err => {

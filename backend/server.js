@@ -162,13 +162,61 @@ app.get('/calculator', (req, res) => {
 app.get('/api/project/:projectId/index-location', async (req, res) => {
   try {
     const { projectId } = req.params;
-    const indexPath = await projectService.findIndexHtml(projectId);
+    const indexInfo = await projectService.findIndexHtml(projectId);
     
-    if (indexPath) {
-      res.json({ success: true, path: indexPath });
+    if (indexInfo) {
+      res.json({ 
+        success: true, 
+        path: indexInfo.path,
+        needsDevServer: indexInfo.needsDevServer 
+      });
     } else {
       res.json({ success: false, message: 'No index.html found' });
     }
+  } catch (error) {
+    res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// Start development server for a project
+app.post('/api/project/:projectId/start-dev-server', async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const project = await projectService.getProject(projectId);
+    
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found' });
+    }
+
+    // Check if dev server is already running
+    const devServerPort = 8000 + parseInt(projectId.slice(-3), 36) % 1000; // Generate port based on project ID
+    
+    // Kill any existing dev server for this project
+    const { exec } = require('child_process');
+    exec(`pkill -f "vite.*${project.path}"`, (error) => {
+      // Ignore error if no process found
+    });
+
+    // Start new dev server
+    exec(`cd "${project.path}" && npx vite --host --port ${devServerPort}`, (error, stdout, stderr) => {
+      if (error) {
+        console.error(`Dev server error: ${error}`);
+        return res.status(500).json({ 
+          success: false, 
+          error: `Failed to start dev server: ${error.message}` 
+        });
+      }
+    });
+
+    // Give dev server time to start
+    setTimeout(() => {
+      res.json({ 
+        success: true, 
+        devServerUrl: `http://localhost:${devServerPort}`,
+        port: devServerPort
+      });
+    }, 2000);
+
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
   }

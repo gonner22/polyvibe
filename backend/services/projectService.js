@@ -237,7 +237,7 @@ export class ProjectService {
   /**
    * Find index.html in project (searches common locations)
    * @param {string} projectId - Project ID
-   * @returns {Promise<string|null>} Relative path to index.html or null
+   * @returns {Promise<{path: string, needsDevServer: boolean}|null>} Index info or null
    */
   async findIndexHtml(projectId) {
     const project = this.projectsMetadata.get(projectId) || 
@@ -260,8 +260,12 @@ export class ProjectService {
       const fullPath = path.join(project.path, searchPath);
       try {
         await fs.access(fullPath);
-        console.log(`✅ Found index.html at: ${searchPath}`);
-        return searchPath;
+        
+        // Check if this is a development project that needs a dev server
+        const needsDevServer = await this.checkNeedsDevServer(project.path, searchPath);
+        
+        console.log(`✅ Found index.html at: ${searchPath} (needsDevServer: ${needsDevServer})`);
+        return { path: searchPath, needsDevServer };
       } catch (error) {
         // File doesn't exist, try next location
       }
@@ -269,6 +273,58 @@ export class ProjectService {
 
     console.warn(`⚠️ No index.html found in project ${projectId}`);
     return null;
+  }
+
+  /**
+   * Check if project needs a development server
+   * @param {string} projectPath - Full project path
+   * @param {string} indexPath - Relative path to index.html
+   * @returns {Promise<boolean>} Whether dev server is needed
+   */
+  async checkNeedsDevServer(projectPath, indexPath) {
+    try {
+      const fullIndexPath = path.join(projectPath, indexPath);
+      const content = await fs.readFile(fullIndexPath, 'utf8');
+      
+      // Check for signs that this needs a dev server
+      const needsDevServer = 
+        content.includes('type="module"') ||           // ES6 modules
+        content.includes('src="/src/') ||              // Vite-style imports
+        content.includes('vite') ||                    // Vite references
+        content.includes('.tsx') ||                    // TypeScript React
+        content.includes('.jsx');                      // JSX files
+      
+      // Also check for package.json with dev dependencies
+      const packageJsonPath = path.join(projectPath, 'package.json');
+      try {
+        const packageJson = await fs.readFile(packageJsonPath, 'utf8');
+        const pkg = JSON.parse(packageJson);
+        if (pkg.devDependencies && (
+          pkg.devDependencies.vite || 
+          pkg.devDependencies['@vitejs/plugin-react'] ||
+          pkg.devDependencies.webpack ||
+          pkg.devDependencies['react-scripts']
+        )) {
+          return true;
+        }
+      } catch (error) {
+        // No package.json or can't read it
+      }
+      
+      return needsDevServer;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /**
+   * Get project by ID
+   * @param {string} projectId - Project ID
+   * @returns {Promise<Object|null>} Project object or null
+   */
+  async getProject(projectId) {
+    return this.projectsMetadata.get(projectId) || 
+           (await this.listProjects()).find(p => p.id === projectId);
   }
 
   /**
