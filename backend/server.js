@@ -160,6 +160,96 @@ app.get('/calculator', (req, res) => {
   res.sendFile(path.join(process.cwd(), 'calculator-website', 'index.html'));
 });
 
+/**
+ * Helper function to start dev server for a project
+ * @param {string} projectId - Short project ID
+ * @param {string} projectPath - Full project path
+ * @param {WebSocket} ws - Optional WebSocket to send notifications
+ * @returns {Promise<Object>} Dev server URL and port
+ */
+async function startDevServerForProject(projectId, projectPath, ws = null) {
+  // Generate unique port based on project ID
+  const devServerPort = 8000 + parseInt(projectId.slice(-3), 36) % 1000;
+  const devServerUrl = `http://localhost:${devServerPort}`;
+  
+  // Kill any existing dev server for this project/port
+  exec(`pkill -f "port ${devServerPort}"`, (error) => {
+    // Ignore error if no process found
+  });
+
+  // Detect which bundler to use (react-scripts, Vite, or Parcel)
+  const packageJsonPath = path.join(projectPath, 'package.json');
+  let startCommand = `npx vite --host --port ${devServerPort}`;
+  
+  try {
+    const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
+    const allDeps = {
+      ...packageJson.dependencies,
+      ...packageJson.devDependencies
+    };
+    
+    if (allDeps['react-scripts']) {
+      // Use Create React App / react-scripts
+      startCommand = `PORT=${devServerPort} npm start`;
+    } else if (allDeps.parcel || allDeps['@parcel/core']) {
+      // Use Parcel
+      startCommand = `npx parcel index.html --port ${devServerPort}`;
+    }
+    // else default to Vite
+  } catch (error) {
+    // Default to Vite if can't read package.json
+  }
+
+  console.log(`🚀 Starting dev server for ${projectId}: ${startCommand}`);
+
+  // Start new dev server
+  const devServerProcess = exec(`cd "${projectPath}" && ${startCommand}`, (error, stdout, stderr) => {
+    if (error) {
+      console.error(`❌ Dev server error: ${error.message}`);
+    }
+  });
+
+  // Wait for dev server to actually be ready (check if it responds)
+  const waitForServer = async (url, maxAttempts = 30, delayMs = 1000) => {
+    for (let i = 0; i < maxAttempts; i++) {
+      try {
+        const response = await fetch(url);
+        if (response.ok || response.status === 404) {
+          console.log(`✅ Dev server ready at ${url} (attempt ${i + 1})`);
+          return true;
+        }
+      } catch (error) {
+        // Server not ready yet, wait and retry
+      }
+      await new Promise(resolve => setTimeout(resolve, delayMs));
+    }
+    return false;
+  };
+
+  // Wait for server to be ready
+  const isReady = await waitForServer(devServerUrl);
+  
+  if (isReady) {
+    // Notify via WebSocket if provided
+    if (ws) {
+      ws.send(JSON.stringify({
+        type: 'dev-server-ready',
+        projectId,
+        devServerUrl,
+        port: devServerPort
+      }));
+    }
+    
+    return { 
+      success: true, 
+      devServerUrl,
+      port: devServerPort
+    };
+  } else {
+    throw new Error('Dev server failed to start within timeout period');
+  }
+}
+
 // Get index.html location for a project
 app.get('/api/project/:projectId/index-location', async (req, res) => {
   try {
@@ -190,79 +280,9 @@ app.post('/api/project/:projectId/start-dev-server', async (req, res) => {
       return res.status(404).json({ success: false, message: 'Project not found' });
     }
 
-    // Generate unique port based on project ID
-    const devServerPort = 8000 + parseInt(projectId.slice(-3), 36) % 1000;
-    const devServerUrl = `http://localhost:${devServerPort}`;
-    
-    // Kill any existing dev server for this project/port
-    exec(`pkill -f "port ${devServerPort}"`, (error) => {
-      // Ignore error if no process found
-    });
-
-    // Detect which bundler to use (react-scripts, Vite, or Parcel)
-    const packageJsonPath = path.join(project.path, 'package.json');
-    let startCommand = `npx vite --host --port ${devServerPort}`;
-    
-    try {
-      const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-      const allDeps = {
-        ...packageJson.dependencies,
-        ...packageJson.devDependencies
-      };
-      
-      if (allDeps['react-scripts']) {
-        // Use Create React App / react-scripts
-        startCommand = `PORT=${devServerPort} npm start`;
-      } else if (allDeps.parcel || allDeps['@parcel/core']) {
-        // Use Parcel
-        startCommand = `npx parcel index.html --port ${devServerPort}`;
-      }
-      // else default to Vite
-    } catch (error) {
-      // Default to Vite if can't read package.json
-    }
-
-    console.log(`🚀 Starting dev server for ${projectId}: ${startCommand}`);
-
-    // Start new dev server
-    const devServerProcess = exec(`cd "${project.path}" && ${startCommand}`, (error, stdout, stderr) => {
-      if (error) {
-        console.error(`❌ Dev server error: ${error.message}`);
-      }
-    });
-
-    // Wait for dev server to actually be ready (check if it responds)
-    const waitForServer = async (url, maxAttempts = 30, delayMs = 1000) => {
-      for (let i = 0; i < maxAttempts; i++) {
-        try {
-          const response = await fetch(url);
-          if (response.ok || response.status === 404) {
-            console.log(`✅ Dev server ready at ${url} (attempt ${i + 1})`);
-            return true;
-          }
-        } catch (error) {
-          // Server not ready yet, wait and retry
-        }
-        await new Promise(resolve => setTimeout(resolve, delayMs));
-      }
-      return false;
-    };
-
-    // Wait for server to be ready before responding
-    const isReady = await waitForServer(devServerUrl);
-    
-    if (isReady) {
-      res.json({ 
-        success: true, 
-        devServerUrl,
-        port: devServerPort
-      });
-    } else {
-      res.status(500).json({ 
-        success: false, 
-        error: 'Dev server failed to start within timeout period' 
-      });
-    }
+    // Use helper function to start dev server
+    const result = await startDevServerForProject(projectId, project.path);
+    res.json(result);
 
   } catch (error) {
     res.status(500).json({ success: false, error: error.message });
@@ -752,6 +772,36 @@ COMMAND RESTRICTIONS:
                     await new Promise(resolve => setTimeout(resolve, 50));
                   } catch (error) {
                     console.warn(`Failed to track file: ${fileName}`, error.message);
+                  }
+                }
+                
+                // Check if this was npm install completing successfully
+                if (requestInfo.name === 'run_terminal_cmd' && 
+                    requestInfo.args?.command && 
+                    requestInfo.args.command.includes('npm install')) {
+                  
+                  console.log('📦 npm install completed successfully');
+                  
+                  // Check if project needs dev server
+                  try {
+                    const indexInfo = await projectService.findIndexHtml(currentProject.id);
+                    
+                    if (indexInfo && indexInfo.needsDevServer) {
+                      console.log('🚀 Auto-starting dev server after npm install...');
+                      
+                      // Notify frontend that dev server is starting
+                      ws.send(JSON.stringify({
+                        type: 'dev-server-starting',
+                        projectId: currentProject.id
+                      }));
+                      
+                      // Start dev server in background (don't await)
+                      startDevServerForProject(currentProject.id, currentProject.path, ws).catch(error => {
+                        console.error('❌ Failed to auto-start dev server:', error.message);
+                      });
+                    }
+                  } catch (error) {
+                    console.warn('⚠️ Could not check if dev server needed:', error.message);
                   }
                 }
                 
