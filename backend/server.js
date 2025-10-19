@@ -3,6 +3,7 @@ import { WebSocketServer } from 'ws';
 import cors from 'cors';
 import http from 'http';
 import path from 'path';
+import { exec } from 'child_process';
 import { config } from 'dotenv';
 import {
   Config,
@@ -193,7 +194,6 @@ app.post('/api/project/:projectId/start-dev-server', async (req, res) => {
     const devServerUrl = `http://localhost:${devServerPort}`;
     
     // Kill any existing dev server for this project/port
-    const { exec } = require('child_process');
     exec(`pkill -f "port ${devServerPort}"`, (error) => {
       // Ignore error if no process found
     });
