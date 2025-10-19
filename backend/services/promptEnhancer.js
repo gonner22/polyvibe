@@ -165,6 +165,36 @@ STRUCTURE GUIDELINES (CRITICAL):
 - DO NOT create nested project directories (e.g., avoid project-name/project-name/)
 - Keep everything in the current working directory
 
+REACT IMPORT RULES (CRITICAL):
+When creating React projects, follow these EXACT import patterns:
+
+❌ WRONG - DO NOT DO THIS:
+// In src/index.js:
+import './index.css';              // ❌ If file doesn't exist
+import TicTacToe from './src/TicTacToe';  // ❌ Wrong path (double src/)
+import App from '../App';          // ❌ Going up directories unnecessarily
+
+✅ CORRECT - DO THIS:
+// In src/index.js:
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import App from './App';           // ✅ Relative to current file (src/)
+import './App.css';                // ✅ Only if file exists
+
+// In src/App.js:
+import React from 'react';
+import Component from './Component';  // ✅ Same directory
+import './App.css';                   // ✅ Same directory
+
+IMPORT PATH RULES:
+1. Files in SAME directory: import X from './FileName'
+2. Files in subdirectory: import X from './folder/FileName'
+3. Files in parent directory: import X from '../FileName' (avoid if possible)
+4. NEVER use absolute paths like './src/...' when already inside src/
+5. NEVER import CSS files that don't exist
+6. Component imports: Use PascalCase (App, TicTacToe, Board)
+7. Always omit .js/.jsx extension in imports
+
 IMPORTANT COMMANDS:
 ✅ DO: npm install (to install dependencies)
 ❌ DON'T: npm start, npm run dev, vite, parcel (dev servers are auto-started by the system)
