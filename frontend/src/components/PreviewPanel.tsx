@@ -72,23 +72,26 @@ export function PreviewPanel({
   }
 
   /**
-   * Update preview URL when external files change
+   * Update preview URL when external files change - FORCE RELOAD EVERY TIME
    */
   useEffect(() => {
-    if (externalProjectFiles.length > 0) {
-      console.log('📦 Files updated from WebSocket:', externalProjectFiles.length)
+    if (externalProjectFiles.length > 0 && project) {
+      const filesTimestamp = new Date().toISOString()
+      console.log(`[${filesTimestamp}] 📦 PreviewPanel files updated:`, externalProjectFiles.length)
       
-      // Update preview URL if we have an index.html
+      // Check if we have an index.html
       const indexHtml = externalProjectFiles.find(f => f.name === 'index.html')
-      if (indexHtml && project) {
-        // Add timestamp to force iframe reload
+      if (indexHtml) {
+        // Add timestamp to force iframe reload EVERY TIME files change
         const timestamp = Date.now()
         const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/index.html?t=${timestamp}`
-        console.log('🔄 Updating preview URL:', newPreviewUrl)
+        console.log(`[${filesTimestamp}] 🔄 FORCING preview reload:`, newPreviewUrl)
         setPreviewUrl(newPreviewUrl)
+      } else {
+        console.log(`[${filesTimestamp}] ⏳ Waiting for index.html...`)
       }
     }
-  }, [externalProjectFiles, project])
+  }, [externalProjectFiles.length, project])
 
   /**
    * Poll for file updates (fallback)

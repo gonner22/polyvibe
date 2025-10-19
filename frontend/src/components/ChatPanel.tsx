@@ -98,6 +98,8 @@ export function ChatPanel({
             enhancedPrompt={enhancedPrompt}
             progressSteps={progressSteps}
           />
+          {/* Auto-scroll target */}
+          <div ref={messagesEndRef} />
         </ScrollArea>
       </CardContent>
 
