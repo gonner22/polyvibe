@@ -6,6 +6,7 @@ import path from 'path';
 import { exec } from 'child_process';
 import { promises as fs } from 'fs';
 import { config } from 'dotenv';
+import archiver from 'archiver';
 import {
   Config,
   GeminiClient,
@@ -310,6 +311,50 @@ app.get('/preview/:projectId/:fileName(*)', async (req, res) => {
     res.send(content);
   } catch (error) {
     res.status(404).send(`File not found: ${error.message}`);
+  }
+});
+
+// Export project as ZIP
+app.get('/api/project/:projectId/export', async (req, res) => {
+  try {
+    const { projectId } = req.params;
+    const project = await projectService.getProject(projectId);
+    
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Project not found' });
+    }
+
+    console.log(`📦 Exporting project: ${project.fullName}`);
+
+    // Set response headers for ZIP download
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', `attachment; filename="${project.fullName}.zip"`);
+
+    // Create archiver instance
+    const archive = archiver('zip', {
+      zlib: { level: 9 } // Maximum compression
+    });
+
+    // Handle archiver errors
+    archive.on('error', (err) => {
+      console.error('❌ Archive error:', err);
+      res.status(500).json({ success: false, error: err.message });
+    });
+
+    // Pipe archive to response
+    archive.pipe(res);
+
+    // Add all files from project directory, preserving structure
+    archive.directory(project.path, false);
+
+    // Finalize the archive
+    await archive.finalize();
+
+    console.log(`✅ Project exported: ${project.fullName}.zip`);
+
+  } catch (error) {
+    console.error('❌ Export error:', error);
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

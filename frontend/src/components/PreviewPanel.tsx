@@ -1,11 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Eye, FileText, Code2, Copy, ExternalLink, Loader2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
-import { cn } from '@/lib/utils'
 import { API_BASE_URL, PREVIEW_REFRESH_INTERVAL } from '@/lib/constants'
 import type { FileInfo, Project } from '@/types'
 
@@ -13,7 +12,6 @@ interface PreviewPanelProps {
   currentOutput?: string
   filesCode?: string
   codeBlocks?: Array<{ language?: string; content: string; type: string }>
-  onExport?: (content: string, format: string) => void
   selectedFile?: FileInfo | null
   project?: Project | null
   projectFiles?: FileInfo[]
@@ -27,7 +25,6 @@ export function PreviewPanel({
   currentOutput,
   filesCode = '',
   codeBlocks = [],
-  onExport,
   selectedFile,
   project,
   projectFiles: externalProjectFiles = [],
@@ -39,7 +36,7 @@ export function PreviewPanel({
   const codeEndRef = useRef<HTMLDivElement>(null)
   
   // Prioritize external files over fetched files
-  const projectFiles = externalProjectFiles.length > 0 ? externalProjectFiles : fetchedProjectFiles
+  // const projectFiles = externalProjectFiles.length > 0 ? externalProjectFiles : fetchedProjectFiles
 
   /**
    * Fetch project files and build preview URL
@@ -180,17 +177,50 @@ export function PreviewPanel({
 
   /**
    * Extract code blocks from messages
+   * (Currently unused but kept for future features)
    */
-  const extractCodeBlocks = () => {
-    return codeBlocks.filter((block) => block.type === 'code')
-  }
+  // const extractCodeBlocks = () => {
+  //   return codeBlocks.filter((block) => block.type === 'code')
+  // }
 
   /**
-   * Handle export functionality
+   * Handle export functionality - Download project as ZIP
    */
-  const handleExport = (format: string) => {
-    if (onExport && currentOutput) {
-      onExport(currentOutput, format)
+  const handleExport = async () => {
+    if (!project) {
+      console.warn('No project to export');
+      return;
+    }
+
+    try {
+      console.log(`📦 Exporting project: ${project.id}`);
+      
+      // Call backend endpoint to get ZIP
+      const response = await fetch(`http://localhost:3001/api/project/${project.id}/export`);
+      
+      if (!response.ok) {
+        throw new Error('Export failed');
+      }
+
+      // Get blob from response
+      const blob = await response.blob();
+      
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${project.fullName}.zip`;
+      document.body.appendChild(a);
+      a.click();
+      
+      // Cleanup
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      console.log('✅ Project exported successfully');
+    } catch (error) {
+      console.error('❌ Export failed:', error);
+      alert('Failed to export project. Please try again.');
     }
   }
 
@@ -205,8 +235,6 @@ export function PreviewPanel({
       console.error('❌ Failed to copy:', err)
     }
   }
-
-  const extractedCodeBlocks = extractCodeBlocks()
 
   return (
     <Card className="h-full flex flex-col overflow-hidden bg-background">
@@ -240,11 +268,11 @@ export function PreviewPanel({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => handleExport('txt')}
-              disabled={!currentOutput}
+              onClick={handleExport}
+              disabled={!project}
             >
               <ExternalLink className="w-4 h-4 mr-2" />
-              Export
+              Export ZIP
             </Button>
           </div>
         </div>
