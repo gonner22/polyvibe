@@ -345,7 +345,24 @@ app.get('/api/project/:projectId/export', async (req, res) => {
     archive.pipe(res);
 
     // Add all files from project directory, preserving structure
-    archive.directory(project.path, false);
+    // Exclude build artifacts, dependencies, and system files
+    archive.glob('**/*', {
+      cwd: project.path,
+      ignore: [
+        'node_modules/**',
+        'build/**',
+        'dist/**',
+        '.next/**',
+        '.cache/**',
+        'coverage/**',
+        '.env',
+        '.env.local',
+        '.env.*.local',
+        '*.log',
+        '.DS_Store',
+        '.polyvibe-metadata.json'
+      ]
+    });
 
     // Finalize the archive
     await archive.finalize();

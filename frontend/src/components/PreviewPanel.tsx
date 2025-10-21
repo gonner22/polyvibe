@@ -15,6 +15,7 @@ interface PreviewPanelProps {
   selectedFile?: FileInfo | null
   project?: Project | null
   projectFiles?: FileInfo[]
+  devServerUrl?: string | null
 }
 
 /**
@@ -28,6 +29,7 @@ export function PreviewPanel({
   selectedFile,
   project,
   projectFiles: externalProjectFiles = [],
+  devServerUrl,
 }: PreviewPanelProps) {
   const [activeTab, setActiveTab] = useState('preview')
   const [fetchedProjectFiles, setFetchedProjectFiles] = useState<FileInfo[]>([])
@@ -85,40 +87,15 @@ export function PreviewPanel({
           .then(async data => {
             if (data.success && data.path) {
               if (data.needsDevServer) {
-                console.log(`[${filesTimestamp}] 🔧 Project needs dev server, starting...`)
+                console.log(`[${filesTimestamp}] ⏳ Project needs dev server - waiting for backend to auto-start after npm install...`)
                 
                 // Set loading state while dev server starts
                 setIsLoading(true)
                 setPreviewUrl(null) // Clear old preview
                 
-                // Start development server for React/Vite projects
-                try {
-                  console.log(`[${filesTimestamp}] ⏳ Waiting for dev server to be ready...`)
-                  const devServerResponse = await fetch(`${API_BASE_URL}/api/project/${project.id}/start-dev-server`, {
-                    method: 'POST'
-                  })
-                  const devServerData = await devServerResponse.json()
-                  
-                  if (devServerData.success) {
-                    console.log(`[${filesTimestamp}] 🚀 Dev server ready:`, devServerData.devServerUrl)
-                    setPreviewUrl(devServerData.devServerUrl)
-                    setIsLoading(false)
-                  } else {
-                    console.error('Failed to start dev server:', devServerData.error)
-                    // Fallback to static preview
-                    const timestamp = Date.now()
-                    const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
-                    setPreviewUrl(newPreviewUrl)
-                    setIsLoading(false)
-                  }
-                } catch (error) {
-                  console.error('Error starting dev server:', error)
-                  // Fallback to static preview
-                  const timestamp = Date.now()
-                  const newPreviewUrl = `${API_BASE_URL}/preview/${project.id}/${data.path}?t=${timestamp}`
-                  setPreviewUrl(newPreviewUrl)
-                  setIsLoading(false)
-                }
+                // Backend will automatically start dev server after npm install completes
+                // It will send 'dev-server-ready' WebSocket event with the URL
+                // We just need to wait for that event (handled in Workspace.tsx)
               } else {
                 // Static HTML project - use direct preview
                 const timestamp = Date.now()
@@ -174,6 +151,17 @@ export function PreviewPanel({
       fetchProjectFiles()
     }
   }, [selectedFile])
+
+  /**
+   * Update preview when dev server URL is ready
+   */
+  useEffect(() => {
+    if (devServerUrl) {
+      console.log('✅ Dev server URL received, updating preview:', devServerUrl)
+      setPreviewUrl(devServerUrl)
+      setIsLoading(false)
+    }
+  }, [devServerUrl])
 
   /**
    * Extract code blocks from messages

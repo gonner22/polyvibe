@@ -31,6 +31,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
   const [enhancedPrompt, setEnhancedPrompt] = useState<any>(null)
   const [progressSteps, setProgressSteps] = useState<string[]>([])
   const [projectFiles, setProjectFiles] = useState<FileInfo[]>([])
+  const [devServerUrl, setDevServerUrl] = useState<string | null>(null)
   const currentResponse = useRef('')
 
   /**
@@ -149,6 +150,16 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
         case 'enhanced-prompt':
           console.log('📋 Received enhanced prompt:', data)
           setEnhancedPrompt(data)
+          break
+
+        case 'dev-server-starting':
+          console.log('🚀 Dev server starting for project:', data.projectId)
+          break
+
+        case 'dev-server-ready':
+          console.log('✅ Dev server ready at:', data.devServerUrl)
+          // Store dev server URL for preview
+          setDevServerUrl(data.devServerUrl)
           break
           
         case 'completion':
@@ -313,6 +324,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
     setEnhancedPrompt(null)
     setProgressSteps([])
     setProjectFiles([])
+    setDevServerUrl(null)
     currentResponse.current = ''
     
     console.log('✅ Workspace cleanup complete')
@@ -380,6 +392,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
               selectedFile={selectedFile}
               project={currentProject}
               projectFiles={projectFiles}
+              devServerUrl={devServerUrl}
             />
           </div>
         </motion.div>
