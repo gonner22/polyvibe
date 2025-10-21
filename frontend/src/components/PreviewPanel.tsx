@@ -77,8 +77,10 @@ export function PreviewPanel({
    * Does NOT run again if devServerUrl is already set (to avoid overwriting)
    */
   useEffect(() => {
+    const filesTimestamp = new Date().toISOString()
+    console.log(`[${filesTimestamp}] 🔄 useEffect triggered - files: ${externalProjectFiles.length}, hasInit: ${hasInitializedPreview.current}, previewUrl: ${previewUrl}, devServerUrl: ${devServerUrl}`)
+    
     if (externalProjectFiles.length > 0 && project && !hasInitializedPreview.current) {
-      const filesTimestamp = new Date().toISOString()
       console.log(`[${filesTimestamp}] 📦 PreviewPanel files updated:`, externalProjectFiles.length)
       
       // Check if we have any index.html (in any location)
@@ -165,8 +167,11 @@ export function PreviewPanel({
   useEffect(() => {
     if (devServerUrl) {
       console.log('✅ Dev server URL received, updating preview:', devServerUrl)
+      console.log('🔍 Current previewUrl before update:', previewUrl)
+      console.log('🔍 hasInitializedPreview.current:', hasInitializedPreview.current)
       setPreviewUrl(devServerUrl)
       setIsLoading(false)
+      console.log('✅ previewUrl set to:', devServerUrl)
     }
   }, [devServerUrl])
 
