@@ -865,10 +865,15 @@ COMMAND RESTRICTIONS:
                         projectId: currentProject.id
                       }));
                       
-                      // Start dev server in background (don't await)
-                      startDevServerForProject(currentProject.id, currentProject.path, ws).catch(error => {
+                      // CRITICAL: Wait for dev server to start before continuing
+                      // This ensures frontend receives dev-server-ready message
+                      // before "Application completed" message
+                      try {
+                        await startDevServerForProject(currentProject.id, currentProject.path, ws);
+                        console.log('✅ Dev server started and frontend notified');
+                      } catch (error) {
                         console.error('❌ Failed to auto-start dev server:', error.message);
-                      });
+                      }
                     }
                   } catch (error) {
                     console.warn('⚠️ Could not check if dev server needed:', error.message);
