@@ -233,12 +233,18 @@ async function startDevServerForProject(projectId, projectPath, ws = null) {
   if (isReady) {
     // Notify via WebSocket if provided
     if (ws) {
-      ws.send(JSON.stringify({
+      console.log(`📡 Sending dev-server-ready via WebSocket for ${projectId}:`, devServerUrl);
+      const message = JSON.stringify({
         type: 'dev-server-ready',
         projectId,
         devServerUrl,
         port: devServerPort
-      }));
+      });
+      console.log(`📡 WebSocket state:`, ws.readyState, '(1 = OPEN)');
+      ws.send(message);
+      console.log(`✅ dev-server-ready message sent`);
+    } else {
+      console.warn('⚠️ No WebSocket provided, cannot notify frontend');
     }
     
     return { 

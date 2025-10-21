@@ -158,8 +158,11 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
 
         case 'dev-server-ready':
           console.log('✅ Dev server ready at:', data.devServerUrl)
+          console.log('📡 Full dev-server-ready data:', data)
+          console.log('🔄 Setting devServerUrl state to:', data.devServerUrl)
           // Store dev server URL for preview
           setDevServerUrl(data.devServerUrl)
+          console.log('✅ devServerUrl state updated')
           break
           
         case 'completion':
