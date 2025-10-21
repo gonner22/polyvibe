@@ -58,8 +58,8 @@ export function PreviewPanel({
         )
 
         if (htmlFile && data.project) {
-          // Build preview URL
-          const url = `${API_BASE_URL}/preview/${data.project.id}/${htmlFile.name}`
+          // Build preview URL using full path (includes subdirectories like public/)
+          const url = `${API_BASE_URL}/preview/${data.project.id}/${htmlFile.path}`
           setPreviewUrl(url)
         }
       }

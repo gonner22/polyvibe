@@ -838,7 +838,9 @@ COMMAND RESTRICTIONS:
                 }
                 
                 // Check if this was npm install completing successfully
-                if (requestInfo.name === 'run_terminal_cmd' && 
+                console.log('🔍 Tool executed:', requestInfo.name, 'Args:', JSON.stringify(requestInfo.args));
+                
+                if ((requestInfo.name === 'run_terminal_cmd' || requestInfo.name === 'run_shell_command') && 
                     requestInfo.args?.command && 
                     requestInfo.args.command.includes('npm install')) {
                   
