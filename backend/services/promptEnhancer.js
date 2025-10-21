@@ -165,6 +165,18 @@ STRUCTURE GUIDELINES (CRITICAL):
 - DO NOT create nested project directories (e.g., avoid project-name/project-name/)
 - Keep everything in the current working directory
 
+PUBLIC_URL AND ASSETS (CRITICAL):
+NEVER use %PUBLIC_URL% variable in HTML files:
+
+❌ WRONG - DO NOT DO THIS:
+<link rel="icon" href="%PUBLIC_URL%/favicon.ico" />  // ❌ Breaks Express routing
+<img src="%PUBLIC_URL%/logo.png" />  // ❌ Not needed
+
+✅ CORRECT - DO THIS:
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎮</text></svg>" />
+// OR simply omit favicon if not needed
+// OR use CDN links for fonts/icons
+
 REACT IMPORT RULES (CRITICAL):
 When creating React projects, follow these EXACT import patterns:
 
