@@ -162,13 +162,105 @@ app.get('/calculator', (req, res) => {
 });
 
 /**
- * Helper function to start dev server for a project
+ * Analyze dev server error and suggest fixes
+ * @param {string} errorOutput - Error output from dev server
+ * @param {string} projectPath - Project path
+ * @returns {Object|null} Fix suggestion or null if no fix available
+ */
+function analyzeDevServerError(errorOutput, projectPath) {
+  const lowerError = errorOutput.toLowerCase();
+  
+  // Missing dependency
+  if (lowerError.includes('cannot find module') || lowerError.includes('module not found')) {
+    const moduleMatch = errorOutput.match(/Cannot find module ['"]([^'"]+)['"]/i) ||
+                       errorOutput.match(/Module not found.*['"]([^'"]+)['"]/i);
+    if (moduleMatch) {
+      return {
+        type: 'missing-dependency',
+        module: moduleMatch[1],
+        fix: `npm install ${moduleMatch[1]}`,
+        message: `Missing dependency: ${moduleMatch[1]}`
+      };
+    }
+  }
+  
+  // React imports without extension
+  if (lowerError.includes('failed to resolve import') || lowerError.includes("can't resolve")) {
+    const importMatch = errorOutput.match(/['"]\.\/([^'"]+)['"]/);
+    if (importMatch && !importMatch[1].includes('.')) {
+      return {
+        type: 'missing-extension',
+        file: importMatch[1],
+        fix: 'add-jsx-extension',
+        message: `Import missing .jsx/.js extension: ${importMatch[1]}`
+      };
+    }
+  }
+  
+  // Port already in use
+  if (lowerError.includes('eaddrinuse') || lowerError.includes('port') && lowerError.includes('already in use')) {
+    return {
+      type: 'port-in-use',
+      fix: 'kill-port',
+      message: 'Port already in use, will retry'
+    };
+  }
+  
+  return null;
+}
+
+/**
+ * Apply automatic fix for dev server error
+ * @param {Object} fix - Fix object from analyzeDevServerError
+ * @param {string} projectPath - Project path
+ * @returns {Promise<boolean>} Success status
+ */
+async function applyDevServerFix(fix, projectPath) {
+  console.log(`🔧 Applying fix: ${fix.message}`);
+  
+  try {
+    switch (fix.type) {
+      case 'missing-dependency':
+        console.log(`📦 Installing ${fix.module}...`);
+        return new Promise((resolve) => {
+          exec(`cd "${projectPath}" && ${fix.fix}`, (error, stdout, stderr) => {
+            if (error) {
+              console.error(`❌ Failed to install ${fix.module}:`, error.message);
+              resolve(false);
+            } else {
+              console.log(`✅ Installed ${fix.module}`);
+              resolve(true);
+            }
+          });
+        });
+      
+      case 'port-in-use':
+        // Already handled by kill logic, just return true
+        return true;
+      
+      case 'missing-extension':
+        console.log(`⚠️ Extension fix needed but requires code analysis - skipping`);
+        return false;
+      
+      default:
+        return false;
+    }
+  } catch (error) {
+    console.error(`❌ Error applying fix:`, error);
+    return false;
+  }
+}
+
+/**
+ * Helper function to start dev server for a project with auto-fix
  * @param {string} projectId - Short project ID
  * @param {string} projectPath - Full project path
  * @param {WebSocket} ws - Optional WebSocket to send notifications
+ * @param {number} attempt - Current attempt number (for retry logic)
  * @returns {Promise<Object>} Dev server URL and port
  */
-async function startDevServerForProject(projectId, projectPath, ws = null) {
+async function startDevServerForProject(projectId, projectPath, ws = null, attempt = 1) {
+  const MAX_ATTEMPTS = 3;
   // Generate unique port based on project ID
   const devServerPort = 8000 + parseInt(projectId.slice(-3), 36) % 1000;
   const devServerUrl = `http://localhost:${devServerPort}`;
@@ -220,14 +312,32 @@ BROWSER=none
     }
   }
 
-  console.log(`🚀 Starting dev server for ${projectId}: ${startCommand}`);
+  console.log(`🚀 Starting dev server for ${projectId} (attempt ${attempt}/${MAX_ATTEMPTS}): ${startCommand}`);
 
+  // Capture stderr for error analysis
+  let errorOutput = '';
+  let hasError = false;
+  
   // Start new dev server
   const devServerProcess = exec(`cd "${projectPath}" && ${startCommand}`, (error, stdout, stderr) => {
     if (error) {
       console.error(`❌ Dev server error: ${error.message}`);
+      hasError = true;
+      errorOutput = stderr || stdout || error.message;
     }
   });
+  
+  // Capture stderr in real-time
+  if (devServerProcess.stderr) {
+    devServerProcess.stderr.on('data', (data) => {
+      errorOutput += data.toString();
+      // Check for critical errors early
+      const lowerData = data.toString().toLowerCase();
+      if (lowerData.includes('error') || lowerData.includes('failed')) {
+        hasError = true;
+      }
+    });
+  }
 
   // Wait for dev server to actually be ready (check if it responds)
   const waitForServer = async (url, maxAttempts = 30, delayMs = 1000) => {
@@ -272,6 +382,62 @@ BROWSER=none
       port: devServerPort
     };
   } else {
+    // Server failed to start - check if we can auto-fix
+    console.error(`❌ Dev server failed to start on attempt ${attempt}`);
+    
+    if (hasError && errorOutput && attempt < MAX_ATTEMPTS) {
+      console.log('🔍 Analyzing error output for auto-fix...');
+      const fix = analyzeDevServerError(errorOutput, projectPath);
+      
+      if (fix) {
+        console.log(`💡 Found potential fix: ${fix.message}`);
+        
+        // Notify user we're attempting a fix
+        if (ws) {
+          ws.send(JSON.stringify({
+            type: 'dev-server-fixing',
+            projectId,
+            message: `Attempting to fix: ${fix.message}`,
+            attempt,
+            maxAttempts: MAX_ATTEMPTS
+          }));
+        }
+        
+        // Apply the fix
+        const fixApplied = await applyDevServerFix(fix, projectPath);
+        
+        if (fixApplied) {
+          console.log(`✅ Fix applied, retrying... (attempt ${attempt + 1}/${MAX_ATTEMPTS})`);
+          
+          // Kill the failed process
+          try {
+            devServerProcess.kill();
+          } catch (e) {
+            // Process might already be dead
+          }
+          
+          // Wait a bit before retrying
+          await new Promise(resolve => setTimeout(resolve, 2000));
+          
+          // Retry with incremented attempt
+          return startDevServerForProject(projectId, projectPath, ws, attempt + 1);
+        } else {
+          console.error(`❌ Failed to apply fix, giving up`);
+        }
+      } else {
+        console.log('⚠️ No automatic fix available for this error');
+      }
+    }
+    
+    // Final failure
+    if (ws) {
+      ws.send(JSON.stringify({
+        type: 'dev-server-failed',
+        projectId,
+        error: 'Failed to start dev server after ' + attempt + ' attempts'
+      }));
+    }
+    
     throw new Error('Dev server failed to start within timeout period');
   }
 }

@@ -155,6 +155,23 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           console.log('🚀 Dev server starting for project:', data.projectId)
           break
 
+        case 'dev-server-fixing':
+          console.log(`🔧 Auto-fixing dev server issue: ${data.message}`)
+          // Optionally show a progress step
+          setProgressSteps((prev) => {
+            const newStep = `🔧 ${data.message} (attempt ${data.attempt}/${data.maxAttempts})`
+            if (!prev.includes(newStep)) {
+              return [...prev, newStep]
+            }
+            return prev
+          })
+          break
+
+        case 'dev-server-failed':
+          console.error('❌ Dev server failed to start:', data.error)
+          // Optionally show error to user
+          break
+
         case 'dev-server-ready':
           console.log('✅ Dev server ready at:', data.devServerUrl)
           console.log('📡 Full dev-server-ready data:', data)
