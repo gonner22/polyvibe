@@ -63,6 +63,100 @@ cd frontend && npm run dev
 http://localhost:3000
 ```
 
+## 🔐 Authentication Setup
+
+PolyVibe uses **Qwen OAuth** for AI access. Here's how to authenticate:
+
+### First Time Setup (One-Time Process)
+
+1. **Clone and Install**
+   ```bash
+   git clone <repository-url>
+   cd Polyvibe
+   ./start.sh
+   ```
+
+2. **Open PolyVibe**
+   - Navigate to `http://localhost:3000`
+   - You'll see "Connected" in the header (Qwen OAuth auto-authenticates)
+
+3. **Authenticate with Qwen** (First time only)
+   
+   When you send your first prompt, Qwen Code will:
+   
+   **a) Open a browser window automatically with:**
+   ```
+   https://oauth.qwenlm.ai/...
+   ```
+   
+   **b) You'll see:**
+   ```
+   ┌─────────────────────────────────────┐
+   │  Qwen OAuth Authentication          │
+   │                                     │
+   │  Authorize Qwen Code CLI?           │
+   │                                     │
+   │  [Authorize] [Cancel]               │
+   └─────────────────────────────────────┘
+   ```
+   
+   **c) Click "Authorize"**
+   
+   **d) You'll see:**
+   ```
+   ✅ Authorization successful!
+   You can close this window.
+   ```
+
+4. **Return to PolyVibe**
+   - The authentication is now complete
+   - PolyVibe will automatically continue
+   - Your prompt will be processed
+
+5. **Done!** 🎉
+   - Credentials are saved locally in `~/.qwen-code/`
+   - You won't need to authenticate again
+   - Works for 2,000 requests/day (free tier)
+
+### If Authentication Fails
+
+**Browser doesn't open automatically?**
+```bash
+# Qwen Code will print a URL in the terminal
+# Copy and paste it into your browser manually
+```
+
+**Already authenticated but getting errors?**
+```bash
+# Clear old credentials
+rm -rf ~/.qwen-code/
+
+# Restart PolyVibe
+./start.sh
+
+# Authenticate again (browser will open)
+```
+
+### Using Custom API Key (Optional)
+
+If you prefer to use OpenAI or another provider:
+
+1. Create `backend/.env`:
+   ```bash
+   OPENAI_API_KEY=sk-your-api-key-here
+   OPENAI_BASE_URL=https://api.openai.com/v1
+   OPENAI_MODEL=gpt-4o-mini
+   ```
+
+2. Restart:
+   ```bash
+   ./start.sh
+   ```
+
+3. PolyVibe will use your API key instead of Qwen OAuth
+
+---
+
 ## 🎯 Usage Examples
 
 ### Generate a Complete Web App
