@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { Eye, FileText, Code2, Copy, ExternalLink, Loader2 } from 'lucide-react'
+import { Eye, FileText, Code2, Copy, ExternalLink, Loader2, FolderTree } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Badge } from '@/components/ui/badge'
 import { API_BASE_URL, PREVIEW_REFRESH_INTERVAL } from '@/lib/constants'
+import FilesPanel from './FilesPanel'
 import type { FileInfo, Project } from '@/types'
 
 interface PreviewPanelProps {
@@ -16,6 +17,7 @@ interface PreviewPanelProps {
   project?: Project | null
   projectFiles?: FileInfo[]
   devServerUrl?: string | null
+  onFileSelect?: (file: FileInfo) => void
 }
 
 /**
@@ -30,6 +32,7 @@ export function PreviewPanel({
   project,
   projectFiles: externalProjectFiles = [],
   devServerUrl,
+  onFileSelect,
 }: PreviewPanelProps) {
   const [activeTab, setActiveTab] = useState('preview')
   const [fetchedProjectFiles, setFetchedProjectFiles] = useState<FileInfo[]>([])
@@ -269,6 +272,10 @@ export function PreviewPanel({
               <Code2 className="w-4 h-4" />
               Code
             </TabsTrigger>
+            <TabsTrigger value="files" className="gap-2">
+              <FolderTree className="w-4 h-4" />
+              Project Files
+            </TabsTrigger>
           </TabsList>
 
           <div className="flex gap-2">
@@ -445,6 +452,14 @@ export function PreviewPanel({
                 </div>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="files" className="h-full m-0 p-0">
+            <FilesPanel 
+              project={project ?? null} 
+              onFileSelect={onFileSelect}
+              projectFiles={externalProjectFiles}
+            />
           </TabsContent>
         </div>
       </Tabs>

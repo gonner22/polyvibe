@@ -4,7 +4,6 @@ import { motion } from 'framer-motion'
 import Header from './Header'
 import { ChatPanel } from './ChatPanel'
 import PreviewPanel from './PreviewPanel'
-import FilesPanel from './FilesPanel'
 import { WS_URL } from '@/lib/constants'
 import type { Message, Project, FileInfo, ToolExecution, ConnectionStatus } from '@/types'
 
@@ -362,7 +361,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="h-full grid grid-cols-[1fr_300px_1fr] gap-4 p-4"
+          className="h-full grid grid-cols-[1fr_1fr] gap-4 p-4"
         >
           {/* Chat Panel */}
           <div className="overflow-hidden">
@@ -377,16 +376,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
             />
           </div>
 
-          {/* Files Panel */}
-          <div className="overflow-hidden">
-            <FilesPanel 
-              project={currentProject} 
-              onFileSelect={handleFileSelect}
-              projectFiles={projectFiles}
-            />
-          </div>
-
-          {/* Preview Panel */}
+          {/* Preview Panel (now includes Project Files as 4th tab) */}
           <div className="overflow-hidden">
             <PreviewPanel
               currentOutput={currentOutput}
@@ -396,6 +386,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
               project={currentProject}
               projectFiles={projectFiles}
               devServerUrl={devServerUrl}
+              onFileSelect={handleFileSelect}
             />
           </div>
         </motion.div>
