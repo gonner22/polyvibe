@@ -288,8 +288,15 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
   /**
    * Handle clearing chat
    * Clears all chat, output, code, project files (frontend only), and preview
+   * Also stops dev server in backend
    */
   const handleClearChat = () => {
+    // Send cleanup message to backend to stop dev servers
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ type: 'cleanup-session' }))
+    }
+    
+    // Clear frontend state
     setMessages([])
     setCurrentOutput('')
     setToolExecutions([])

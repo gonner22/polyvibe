@@ -542,12 +542,26 @@ wss.on('connection', async (ws, req) => {
       }
 
       if (type === 'cleanup-session') {
-        // Handle cleanup request when user navigates away
+        // Handle cleanup request when user navigates away or clears chat
         console.log('🧹 Cleanup requested for session:', sessionId);
         
         try {
+          // Get current project to find dev server port
+          const currentProject = projectService.getCurrentProject();
+          
+          // Stop dev server for current project
+          if (currentProject) {
+            const devServerPort = 8000 + parseInt(currentProject.id.slice(-3), 36) % 1000;
+            console.log(`🛑 Stopping dev server on port ${devServerPort} for project ${currentProject.id}`);
+            
+            exec(`lsof -ti :${devServerPort} | xargs kill -9 2>/dev/null`, (error) => {
+              if (!error) {
+                console.log(`✅ Stopped dev server on port ${devServerPort}`);
+              }
+            });
+          }
+          
           // Stop any python servers running on port 8000
-          const { exec } = await import('child_process');
           exec('lsof -ti :8000 | xargs kill -9 2>/dev/null', (error) => {
             if (!error) {
               console.log('🛑 Stopped python server on port 8000');
@@ -555,7 +569,6 @@ wss.on('connection', async (ws, req) => {
           });
           
           // Clear current project for this session
-          const currentProject = projectService.getCurrentProject();
           if (currentProject && currentProject.sessionId === sessionId) {
             projectService.currentProject = null;
             console.log('📁 Cleared current project for session');
