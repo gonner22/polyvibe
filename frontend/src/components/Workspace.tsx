@@ -361,7 +361,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.3 }}
-          className="h-full grid grid-cols-[1fr_1fr] gap-4 p-4"
+          className="h-full grid grid-cols-[1fr_2fr] gap-4 p-4"
         >
           {/* Chat Panel */}
           <div className="overflow-hidden">
