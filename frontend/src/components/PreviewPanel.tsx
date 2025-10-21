@@ -72,9 +72,11 @@ export function PreviewPanel({
 
   /**
    * Update preview URL when external files change - SMART INDEX.HTML DETECTION
+   * IMPORTANT: Only runs ONCE when index.html is first detected
+   * Does NOT run again if devServerUrl is already set (to avoid overwriting)
    */
   useEffect(() => {
-    if (externalProjectFiles.length > 0 && project) {
+    if (externalProjectFiles.length > 0 && project && !devServerUrl && !previewUrl) {
       const filesTimestamp = new Date().toISOString()
       console.log(`[${filesTimestamp}] 📦 PreviewPanel files updated:`, externalProjectFiles.length)
       
@@ -112,7 +114,7 @@ export function PreviewPanel({
         console.log(`[${filesTimestamp}] ⏳ Waiting for index.html...`)
       }
     }
-  }, [externalProjectFiles.length, project])
+  }, [externalProjectFiles.length, project, devServerUrl, previewUrl])
 
   /**
    * Clear preview when project is null (user navigated away)
