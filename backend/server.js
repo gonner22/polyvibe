@@ -170,6 +170,19 @@ app.get('/calculator', (req, res) => {
 function analyzeDevServerError(errorOutput, projectPath) {
   const lowerError = errorOutput.toLowerCase();
   
+  // ESLint: Variable not defined (React-scripts)
+  if (lowerError.includes('is not defined') && lowerError.includes('no-undef')) {
+    const varMatch = errorOutput.match(/'([^']+)'\s+is not defined\s+no-undef/i);
+    if (varMatch) {
+      return {
+        type: 'undefined-variable',
+        variable: varMatch[1],
+        fix: 'ai-fix-required',
+        message: `Variable '${varMatch[1]}' is not defined - needs AI correction`
+      };
+    }
+  }
+  
   // Missing dependency
   if (lowerError.includes('cannot find module') || lowerError.includes('module not found')) {
     const moduleMatch = errorOutput.match(/Cannot find module ['"]([^'"]+)['"]/i) ||
@@ -338,6 +351,23 @@ BROWSER=none
       }
     });
   }
+  
+  // Capture stdout (React compilation errors appear here)
+  if (devServerProcess.stdout) {
+    devServerProcess.stdout.on('data', (data) => {
+      const output = data.toString();
+      errorOutput += output;
+      const lowerData = output.toLowerCase();
+      
+      // React-scripts shows compilation errors in stdout
+      if (lowerData.includes('compiled with problems') || 
+          lowerData.includes('failed to compile') ||
+          (lowerData.includes('error') && lowerData.includes('eslint'))) {
+        hasError = true;
+        console.log('⚠️ React compilation error detected in stdout');
+      }
+    });
+  }
 
   // Wait for dev server to actually be ready (check if it responds)
   const waitForServer = async (url, maxAttempts = 30, delayMs = 1000) => {
@@ -360,6 +390,54 @@ BROWSER=none
   const isReady = await waitForServer(devServerUrl);
   
   if (isReady) {
+    // Additional wait for React compilation (react-scripts takes time to compile)
+    if (startCommand.includes('react-scripts')) {
+      console.log('⏳ Waiting for React compilation...');
+      await new Promise(resolve => setTimeout(resolve, 5000)); // Wait 5 more seconds
+      
+      // Check if compilation errors occurred
+      if (hasError && errorOutput) {
+        console.log('⚠️ Compilation errors detected after server start');
+        
+        // Try to auto-fix if possible
+        if (attempt < MAX_ATTEMPTS) {
+          const fix = analyzeDevServerError(errorOutput, projectPath);
+          
+          if (fix && fix.type === 'undefined-variable') {
+            console.log(`🔧 Detected undefined variable error: ${fix.variable}`);
+            console.log('⚠️ This requires AI code correction - notifying user');
+            
+            // Kill the server with errors
+            try {
+              devServerProcess.kill();
+            } catch (e) {
+              // Process might already be dead
+            }
+            
+            // Notify user about the error (cannot auto-fix code logic errors)
+            if (ws) {
+              ws.send(JSON.stringify({
+                type: 'dev-server-compilation-error',
+                projectId,
+                error: fix.message,
+                details: errorOutput.substring(0, 500) // Send first 500 chars
+              }));
+            }
+            
+            // Don't retry for code logic errors - AI would regenerate same code
+            throw new Error(`Compilation error: ${fix.message}`);
+          } else if (fix) {
+            // Other fixable errors - continue to retry logic below
+            hasError = true; // Ensure we go to error handling
+          }
+        }
+      } else {
+        console.log('✅ React app compiled successfully');
+      }
+    }
+    
+    // Only send dev-server-ready if no compilation errors
+    if (!hasError) {
     // Notify via WebSocket if provided
     if (ws) {
       console.log(`📡 Sending dev-server-ready via WebSocket for ${projectId}:`, devServerUrl);
@@ -381,65 +459,74 @@ BROWSER=none
       devServerUrl,
       port: devServerPort
     };
-  } else {
-    // Server failed to start - check if we can auto-fix
-    console.error(`❌ Dev server failed to start on attempt ${attempt}`);
+    } // End of if (!hasError)
+  } // End of if (isReady)
+  
+  // Server didn't start within timeout
+  console.error(`❌ Dev server failed to start on attempt ${attempt}`);
+  
+  // Try to auto-fix and retry
+  if (hasError && errorOutput && attempt < MAX_ATTEMPTS) {
+    console.log('🔍 Analyzing error output for auto-fix...');
+    const fix = analyzeDevServerError(errorOutput, projectPath);
     
-    if (hasError && errorOutput && attempt < MAX_ATTEMPTS) {
-      console.log('🔍 Analyzing error output for auto-fix...');
-      const fix = analyzeDevServerError(errorOutput, projectPath);
+    if (fix) {
+      console.log(`💡 Found potential fix: ${fix.message}`);
       
-      if (fix) {
-        console.log(`💡 Found potential fix: ${fix.message}`);
-        
-        // Notify user we're attempting a fix
-        if (ws) {
-          ws.send(JSON.stringify({
-            type: 'dev-server-fixing',
-            projectId,
-            message: `Attempting to fix: ${fix.message}`,
-            attempt,
-            maxAttempts: MAX_ATTEMPTS
-          }));
-        }
-        
-        // Apply the fix
-        const fixApplied = await applyDevServerFix(fix, projectPath);
-        
-        if (fixApplied) {
-          console.log(`✅ Fix applied, retrying... (attempt ${attempt + 1}/${MAX_ATTEMPTS})`);
-          
-          // Kill the failed process
-          try {
-            devServerProcess.kill();
-          } catch (e) {
-            // Process might already be dead
-          }
-          
-          // Wait a bit before retrying
-          await new Promise(resolve => setTimeout(resolve, 2000));
-          
-          // Retry with incremented attempt
-          return startDevServerForProject(projectId, projectPath, ws, attempt + 1);
-        } else {
-          console.error(`❌ Failed to apply fix, giving up`);
-        }
-      } else {
-        console.log('⚠️ No automatic fix available for this error');
+      // Notify user we're attempting a fix
+      if (ws) {
+        ws.send(JSON.stringify({
+          type: 'dev-server-fixing',
+          projectId,
+          message: `Attempting to fix: ${fix.message}`,
+          attempt,
+          maxAttempts: MAX_ATTEMPTS
+        }));
       }
+      
+      // Apply the fix
+      const fixApplied = await applyDevServerFix(fix, projectPath);
+      
+      if (fixApplied) {
+        console.log(`✅ Fix applied, retrying... (attempt ${attempt + 1}/${MAX_ATTEMPTS})`);
+        
+        // Kill the failed process
+        try {
+          devServerProcess.kill();
+        } catch (e) {
+          // Process might already be dead
+        }
+        
+        // Wait a bit before retrying
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Retry with incremented attempt
+        return startDevServerForProject(projectId, projectPath, ws, attempt + 1);
+      } else {
+        console.error(`❌ Failed to apply fix, giving up`);
+      }
+    } else {
+      console.log('⚠️ No automatic fix available for this error');
     }
-    
-    // Final failure
-    if (ws) {
-      ws.send(JSON.stringify({
-        type: 'dev-server-failed',
-        projectId,
-        error: 'Failed to start dev server after ' + attempt + ' attempts'
-      }));
-    }
-    
-    throw new Error('Dev server failed to start within timeout period');
   }
+  
+  // Final failure - kill server and notify
+  try {
+    devServerProcess.kill();
+  } catch (e) {
+    // Process might already be dead
+  }
+  
+  if (ws) {
+    ws.send(JSON.stringify({
+      type: 'dev-server-failed',
+      projectId,
+      error: 'Failed to start dev server after ' + attempt + ' attempts',
+      details: errorOutput ? errorOutput.substring(0, 500) : 'No error details available'
+    }));
+  }
+  
+  throw new Error('Dev server failed to start within timeout period');
 }
 
 // Get index.html location for a project

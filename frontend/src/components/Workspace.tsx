@@ -167,9 +167,21 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
           })
           break
 
+        case 'dev-server-compilation-error':
+          console.error('❌ Compilation error detected:', data.error)
+          setProgressSteps((prev) => [
+            ...prev,
+            `❌ Compilation Error: ${data.error}`,
+            `⚠️ The app has code errors that need manual fixing`
+          ])
+          break
+
         case 'dev-server-failed':
           console.error('❌ Dev server failed to start:', data.error)
-          // Optionally show error to user
+          setProgressSteps((prev) => [
+            ...prev,
+            `❌ Dev server failed: ${data.error}`
+          ])
           break
 
         case 'dev-server-ready':
