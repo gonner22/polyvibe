@@ -145,12 +145,19 @@ export function PreviewPanel({
 
   /**
    * Poll for file updates (fallback)
+   * ONLY runs for static HTML projects (not for dev server projects)
    */
   useEffect(() => {
+    // Don't poll if we have a dev server (it handles hot reloading)
+    if (devServerUrl) {
+      console.log('⏭️ Skipping file polling - dev server handles updates')
+      return
+    }
+    
     fetchProjectFiles()
     const interval = setInterval(fetchProjectFiles, PREVIEW_REFRESH_INTERVAL)
     return () => clearInterval(interval)
-  }, [])
+  }, [devServerUrl])
 
   /**
    * Auto-scroll to bottom when filesCode updates
