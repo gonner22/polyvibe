@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { Eye, FileText, Code2, Copy, ExternalLink, Loader2, FolderTree } from 'lucide-react'
+import { Eye, FileText, Code2, ExternalLink, Loader2, FolderTree, Copy } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Button } from '@/components/ui/button'
@@ -279,15 +279,6 @@ export function PreviewPanel({
           </TabsList>
 
           <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => currentOutput && copyToClipboard(currentOutput)}
-              disabled={!currentOutput}
-            >
-              <Copy className="w-4 h-4 mr-2" />
-              Copy
-            </Button>
             <Button
               variant="outline"
               size="sm"

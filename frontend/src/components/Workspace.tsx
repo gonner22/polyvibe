@@ -287,6 +287,7 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
 
   /**
    * Handle clearing chat
+   * Clears all chat, output, code, project files (frontend only), and preview
    */
   const handleClearChat = () => {
     setMessages([])
@@ -295,6 +296,9 @@ export function Workspace({ onBackToLanding, initialPrompt }: WorkspaceProps) {
     setFilesCode('')
     setEnhancedPrompt(null)
     setProgressSteps([])
+    setProjectFiles([])
+    setDevServerUrl(null)
+    setCurrentProject(null)
     currentResponse.current = ''
   }
 
