@@ -36,6 +36,7 @@ export function PreviewPanel({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const codeEndRef = useRef<HTMLDivElement>(null)
+  const hasInitializedPreview = useRef(false)
   
   // Prioritize external files over fetched files
   // const projectFiles = externalProjectFiles.length > 0 ? externalProjectFiles : fetchedProjectFiles
@@ -76,13 +77,16 @@ export function PreviewPanel({
    * Does NOT run again if devServerUrl is already set (to avoid overwriting)
    */
   useEffect(() => {
-    if (externalProjectFiles.length > 0 && project && !devServerUrl && !previewUrl) {
+    if (externalProjectFiles.length > 0 && project && !hasInitializedPreview.current) {
       const filesTimestamp = new Date().toISOString()
       console.log(`[${filesTimestamp}] 📦 PreviewPanel files updated:`, externalProjectFiles.length)
       
       // Check if we have any index.html (in any location)
       const indexHtml = externalProjectFiles.find(f => f.name === 'index.html')
       if (indexHtml) {
+        // Mark as initialized to prevent re-runs
+        hasInitializedPreview.current = true
+        
         // Fetch the actual location of index.html from backend
         fetch(`${API_BASE_URL}/api/project/${project.id}/index-location`)
           .then(res => res.json())
@@ -114,7 +118,7 @@ export function PreviewPanel({
         console.log(`[${filesTimestamp}] ⏳ Waiting for index.html...`)
       }
     }
-  }, [externalProjectFiles.length, project, devServerUrl, previewUrl])
+  }, [externalProjectFiles.length, project])
 
   /**
    * Clear preview when project is null (user navigated away)
@@ -124,6 +128,7 @@ export function PreviewPanel({
       console.log('🧹 Project is null, clearing preview state')
       setPreviewUrl(null)
       setFetchedProjectFiles([])
+      hasInitializedPreview.current = false
     }
   }, [project])
 
