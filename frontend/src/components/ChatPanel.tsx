@@ -72,7 +72,7 @@ export function ChatPanel({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-5 h-5 text-secondary" />
-            <CardTitle className="text-lg">Chat with Qwen Code</CardTitle>
+            <CardTitle className="text-lg">Chat with PolyVibe</CardTitle>
           </div>
 
           <div className="flex gap-2">
@@ -110,7 +110,7 @@ export function ChatPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Qwen Code anything..."
+            placeholder="Ask PolyVibe anything..."
             disabled={!isConnected || isLoading}
             rows={2}
             className={cn(

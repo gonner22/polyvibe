@@ -39,7 +39,7 @@ export function Header({
           <div className="flex flex-col items-start">
             <h1 className="text-2xl font-bold text-foreground">PolyVibe</h1>
             <span className="text-xs text-muted-foreground">
-              Web Interface for Qwen Code
+              Your Vibe Coding Interface
             </span>
           </div>
         </button>
