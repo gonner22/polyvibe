@@ -43,9 +43,17 @@ export function PreviewPanel({
 
   /**
    * Fetch project files and build preview URL
+   * LEGACY/FALLBACK: Only used for old static preview system
+   * Does NOT run if devServerUrl is set (to avoid overwriting dev server URL)
    */
   const fetchProjectFiles = async () => {
     try {
+      // CRITICAL: Don't overwrite dev server URL with static preview
+      if (devServerUrl) {
+        console.log('⏭️ Skipping fetchProjectFiles - dev server URL already set:', devServerUrl)
+        return
+      }
+      
       setIsLoading(true)
       const response = await fetch(`${API_BASE_URL}/api/project/files`)
       const data = await response.json()
@@ -61,6 +69,7 @@ export function PreviewPanel({
         if (htmlFile && data.project) {
           // Build preview URL using full path (includes subdirectories like public/)
           const url = `${API_BASE_URL}/preview/${data.project.id}/${htmlFile.path}`
+          console.log('📝 Setting static preview URL:', url)
           setPreviewUrl(url)
         }
       }
