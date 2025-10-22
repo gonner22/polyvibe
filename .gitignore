@@ -67,3 +67,4 @@ backend/generated-projects/
 logs/
 *.pid
 
+*.code-workspace
